@@ -28,9 +28,14 @@ static node *FuncFreeList	= NULL;
 
 #define INIT_GVARS	512	/* Number of gvars to allocate initially */
 
+static int EXODeleteMethod(void *obj)
+{
+    return _dxf__EXO_delete((EXO_Object)obj);
+}
+
 PFIP _dxd_EXO_default_methods[] =
 {
-    _dxf__EXO_delete
+    EXODeleteMethod
 };
 
 static lock_type *allocLock;
