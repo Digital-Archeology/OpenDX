@@ -158,7 +158,7 @@ outboardmsg(char *who, char *message, va_list arg)
     oneObj = DXAddArrayData (DXNewArray (TYPE_INT, CATEGORY_REAL, 0), 
 			0, 1, (Pointer) &n);
 
-    vsprintf(buf, message, arg);
+    vsnprintf(buf, sizeof(buf), message, arg);
     msgObj = DXNewString(buf);
     
     if (!g || !whoObj || !msgObj || !oneObj)
@@ -205,12 +205,15 @@ DXsqmessage(char *who, char *message, va_list arg)
         return;
 
     if (!who || strcmp(who, "MESSAGE"))
-	sprintf(buf, "%2d: ", DXProcessorId());
+	snprintf(buf, sizeof(buf), "%2d: ", DXProcessorId());
     else if (*who=='*')
 	buf[0] = '\0';
     else
-	sprintf(buf, "%2d: %s: ", DXProcessorId(), who);
-    vsprintf(buf+strlen(buf), message, arg);
+	snprintf(buf, sizeof(buf), "%2d: %s: ", DXProcessorId(), who);
+    n = (int)strlen(buf);
+    if (n < (int)sizeof(buf) - 1)
+        vsnprintf(buf+n, sizeof(buf)-n-1, message, arg);
+    buf[sizeof(buf)-2] = 0;
 
     n = strlen(buf);
     buf[n] = '\n';
