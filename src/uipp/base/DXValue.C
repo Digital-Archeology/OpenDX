@@ -583,22 +583,13 @@ boolean DXValue::IsValidValue(const char* string,
     }
     for (i = 0; value[i] != '\0'; i++)
     {
-        //
-        // FIXME: tolower returns junk if the input is negative.
-        // This was that cute bug found by gresh just hours before the
-	// final build.  Cheers.
-        //
-#if defined(aviion)
-	value[i] = (value[i]>=0 ? tolower(value[i]): value[i]);
-#else
-	value[i] = tolower(value[i]);
-#endif
+        value[i] = tolower((unsigned char)value[i]);
     }
 
     //
     // Remove the trailing blanks.
     //
-    for (i = (int)STRLEN(value) - 1; value[i] == ' ' OR value[i] == '\t'; i--)
+    for (i = (int)STRLEN(value) - 1; i >= 0 && (value[i] == ' ' || value[i] == '\t'); i--)
 	;
     value[i + 1] = '\0';
 
@@ -725,7 +716,7 @@ boolean DXValue::IsValidValue(const char* string,
     // Free the value string.
     //
     if (to_be_freed)
-	delete value;
+	delete[] value;
 
     //
     // Return the result.
