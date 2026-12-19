@@ -1,6 +1,121 @@
 4.5.0
 =================
-Update the OpenDX release version to 4.5.0.
+OpenDX 4.5.0 is primarily a modernization, compatibility, reliability, and correctness release, bringing the legacy codebase into better alignment with modern compilers, operating systems, and development practices.
+
+The following assumes that all proposed patches and their corrective follow-ups are integrated.
+Build and compiler compatibility
+- Improve compatibility with modern GCC and G++ compilers, including GCC 11 and 12.
+- Automatically select GNU C++14 compatibility mode when required by legacy OpenDX code.
+- Resolve conflicts between the legacy byte definition and modern C++ standard library headers.
+- Correct C++ compiler initialization in Autoconf.
+- Correct incompatible C++ resource casts and narrowing conversions.
+- Replace obsolete implicit integer declarations with explicit types.
+- Correct executive callback function signatures.
+- Correct Compute lexer and parser function declarations.
+- Improve Motif and X11 compilation compatibility.
+- Improve Linux and POSIX header compatibility.
+- Improve DXLink library dependency handling.
+- Eliminate race conditions during parallel MDF generation.
+- Improve compatibility with modern Autoconf and Automake workflows.
+- Update ImageMagick 6 detection, linking, and API compatibility.
+Executive and command-line reliability
+- Fix hangs when reaching the end of command-line scripts.
+- Correct handling of script files without a terminating newline.
+- Correct end-of-file handling in comments and unterminated strings.
+- Prevent continuous retry loops when reading nonblocking input.
+- Correct interrupted and failed input handling.
+- Improve executive shutdown behavior while preserving completion of pending computations.
+- Correct initialization of process, matrix, and color state.
+- Correct propagation of hardware rendering return values.
+- Improve executive and outboard diagnostic message formatting.
+Numerical and scientific correctness
+- Improve numerical stability of variance calculations using centered moments.
+- Correct initialization of statistical extrema for derived quantities.
+- Correct matrix-to-scalar conversion for arbitrary square matrix dimensions.
+- Correct validation of array dimensions, indices, and allocation sizes.
+- Correct index validation and integer comparison in the Select and Omit modules.
+- Improve tensor and vector handling, including large tensors and multidimensional values.
+- Preserve existing tensor values when replacement values cannot be parsed successfully.
+File handling and large-data support
+- Correct large dataset offsets and file-position calculations.
+- Improve support for dataset files exceeding 2 GiB.
+- Correct interrupted file input and output handling.
+- Validate dataset filenames, socket names, and file-opening modes.
+- Prevent file descriptor leaks when dataset tables are full.
+- Correct file descriptor cleanup following failed image seeks.
+- Improve temporary file creation and cleanup.
+- Prevent temporary filename collisions.
+- Improve handling of missing, empty, and oversized configuration files.
+Image processing and rendering
+- Improve ImageMagick image-export error handling.
+- Correct error handling during image resizing.
+- Correct MIFF append operations and associated resource cleanup.
+- Initialize optional image-export settings consistently.
+- Validate image dimensions, gamma values, and filename extensions.
+- Prevent integer overflow when calculating image sizes and frame offsets.
+- Prevent overflow during image-frame iteration.
+- Improve reporting of image-export failures.
+- Correct hardware rendering state initialization and return-value handling.
+DXLink and communication
+- Improve DXLink packet parsing and socket communication.
+- Correct handling of fragmented packets.
+- Validate packet headers, payload lengths, and delimiters.
+- Improve handling of long DXLink messages and values.
+- Correct handling of quoted strings containing spaces.
+- Detect truncated query responses.
+- Correct initialization of DXLink event storage.
+- Improve allocation and transmission error handling.
+- Remove fixed-size packet formatting restrictions.
+- Improve cleanup when value-handler initialization fails.
+- Correct handling of child-process diagnostic output.
+Visual Program Editor and graphical interface
+- Improve search-history storage and support longer tool names and labels.
+- Correct handling of empty undo and redo history.
+- Improve clipboard copy and cut operations.
+- Improve temporary storage isolation for copied visual programs.
+- Correct clipboard handling when configuration files are empty or absent.
+- Improve parsing and validation of configuration-file interactor comments.
+- Correct formatting of graphical error, warning, and informational dialogs.
+- Improve generated C source formatting and buffer management.
+- Correct character conversion and whitespace handling for value strings.
+- Correct Motif resource handling and initialization.
+Memory management and defensive programming
+- Eliminate fixed-size buffer overflows during tensor serialization.
+- Improve dynamic allocation of tensor and vector storage.
+- Correct mismatched C++ array allocation and deallocation operations.
+- Improve cleanup of partially constructed fields.
+- Correct series and group member-copy failure handling.
+- Preserve group allocation state when memory reallocation fails.
+- Eliminate memory leaks in temporary macro parameter type lists.
+- Correct invalid-component handle cleanup in Voronoi processing.
+- Improve validation of memory allocation sizes and array indices.
+- Improve handling of malformed input throughout the executive, graphical interface, and DXLink libraries.
+- Replace unsafe string formatting operations with bounded or dynamically sized alternatives.
+Windows compatibility
+- Correct native Windows startup argument processing.
+- Correct Windows command-line argument conversion and termination.
+- Correct argument-processing loops and memory cleanup.
+- Correct Windows-specific preprocessor directives.
+- Improve exclusive temporary file creation.
+- Use native Windows URL associations when opening external links.
+Testing and continuous integration
+- Introduce GitHub Actions continuous integration.
+- Add Linux minimal-dependency and optional-format build configurations.
+- Add GCC and Clang regression testing.
+- Add x86-64 and ARM64 regression testing.
+- Introduce AddressSanitizer, UndefinedBehaviorSanitizer, and LeakSanitizer coverage for focused regression probes.
+- Add automated checks for parallel MDF generation.
+- Add automated build, installation, and executive smoke tests.
+- Add regression tests covering numerical accuracy, large-file handling, memory management, packet handling, and graphical interface functionality.
+- Update regression tests to accommodate improved implementations.
+- Update GitHub Actions dependencies to avoid deprecated Node.js 20 runtimes.
+- Introduce timeout limits for focused regression tests.
+Repository maintenance and documentation
+- Remove obsolete macOS AppleDouble metadata files from the source repository.
+- Prevent future accidental inclusion of AppleDouble metadata.
+- Clarify existing software license references.
+- Improve consistency between Autoconf configuration sources and generated build files.
+- Update package and release version information to 4.5.0.
 
 4.4.4
 =================
