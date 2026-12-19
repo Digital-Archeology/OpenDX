@@ -96,6 +96,8 @@ _CopySeries(Series new, Series old, enum _dxd_copy copy)
     if (old->group.shape) {
 	new->group.shape = (int *)
 	    DXAllocate(old->group.rank * sizeof(*(old->group.shape)));
+        if (!new->group.shape)
+            return NULL;
 	for (i=0; i<old->group.rank; i++)
 	    new->group.shape[i] = old->group.shape[i];
     } else
@@ -108,7 +110,10 @@ _CopySeries(Series new, Series old, enum _dxd_copy copy)
 	    if (!val)
 		return NULL;
 	}
-	DXSetSeriesMember(new, i, position, val);
+	if (!DXSetSeriesMember(new, i, position, val)) {
+            if (copy != COPY_HEADER) DXDelete(val);
+            return NULL;
+        }
     }
     return new;
 }
@@ -128,7 +133,10 @@ _dxfSeries_Copy(Series old, enum _dxd_copy copy)
     if (!new)
 	return NULL;
 
-    /* XXX - check return code and delete new */
-    return (Object) _CopySeries(new, old, copy);
+    if (!_CopySeries(new, old, copy)) {
+        DXDelete((Object)new);
+        return NULL;
+    }
+    return (Object)new;
 }
 
