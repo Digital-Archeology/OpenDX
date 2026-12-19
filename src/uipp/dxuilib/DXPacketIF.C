@@ -7,6 +7,7 @@
 /***********************************************************************/
 
 #include <dxconfig.h>
+#include <vector>
 #include "../base/defines.h"
 
 
@@ -293,17 +294,17 @@ int DXPacketIF::send(int                   type,
 int DXPacketIF::sendFormat(const int type, const char *fmt, ...)
 {
     va_list ap;
-    char buffer[1024];  // FIXME: how to allocate this
-
     va_start(ap, fmt);
-
-    vsprintf(buffer,(char*)fmt,ap);
-
-    int result = this->send(type,buffer);
-
+    int size = vsnprintf(NULL, 0, fmt, ap);
     va_end(ap);
+    if (size < 0) return 0;
 
-    return result;
+    std::vector<char> buffer((size_t)size + 1);
+    va_start(ap, fmt);
+    int written = vsnprintf(&buffer[0], buffer.size(), fmt, ap);
+    va_end(ap);
+    if (written != size) return 0;
+    return this->send(type, &buffer[0]);
 }
 
 int DXPacketIF::sendMacroStart
@@ -333,7 +334,7 @@ int DXPacketIF::sendMacroStart
     //	if (UxSend (this->socket, tempbuf, l, 0) == -1 )
         //	this->handleStreamError(errno,"PacketIF::sendMacroStart");
     this->sendImmediate (tempbuf);
-    delete tempbuf;
+    delete[] tempbuf;
 
     return this->id;
 }
