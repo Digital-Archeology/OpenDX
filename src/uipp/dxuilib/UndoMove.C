@@ -154,6 +154,7 @@ VPEAnnotator* UndoDecoratorMove::lookupDecorator()
 	    return dec;
 	}
     }
+    return NULL;
 }
 
 boolean UndoDecoratorMove::canUndo()
