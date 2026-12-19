@@ -35,6 +35,7 @@ INPUTS:
 #include "_helper_jea.h"
 #include "_rw_image.h"
 #include <fcntl.h>
+#include <limits.h>
 
 #if defined(HAVE_ERRNO_H)
 #include <errno.h>
@@ -60,6 +61,27 @@ static Field InputR_G_B     (int width, int height, int fh[3], char *colortype);
 
 static int   get_subpath(char *env_str, int count, char *subpath, int subpathsize);
 Field DXMakeImageFormat(int width, int height, char *format);
+
+/* The raw readers use int byte counts; seek offsets must also fit off_t. */
+static int rawFrameSize(int width, int height, int bytes_per_pixel, long *size)
+{
+    if (width <= 0 || height <= 0 || bytes_per_pixel <= 0 ||
+        width > INT_MAX / bytes_per_pixel / height)
+        return 0;
+    *size = (long)width * height * bytes_per_pixel;
+    return 1;
+}
+
+static int rawFrameOffset(int frame, long frame_size_bytes, off_t *offset)
+{
+    long bytes;
+    if (frame < 0 || frame_size_bytes <= 0 ||
+        frame > LONG_MAX / frame_size_bytes)
+        return 0;
+    bytes = frame * frame_size_bytes;
+    *offset = (off_t)bytes;
+    return *offset >= 0 && (long)*offset == bytes;
+}
 
 int
 m_ReadImage ( Object *in, Object *out )
@@ -732,27 +754,23 @@ m_ReadImage ( Object *in, Object *out )
     /*
      * Attempt to open image file and position to start of frame(s).
      */
-    frame_size_bytes = image_sizes.width * image_sizes.height;
-
-    switch ( imgtyp )
-    {
-        case img_typ_rgb:    frame_size_bytes *= 3;  break;
-        case img_typ_r_g_b:  frame_size_bytes *= 1;  break;
-        case img_typ_fb:     frame_size_bytes *= 4;  break;
-        case img_typ_tiff:                           break;
-        case img_typ_gif:                            break;
-        case img_typ_miff:                           break;
-        case img_typ_im:                             break;
-
-        default:
-            DXErrorGoto ( ERROR_ASSERTION, "imgtyp" );
-    }
-
+    /* Compressed formats open and seek within their own readers. */
+    channels_in_one_file = ( imgtyp == img_typ_tiff || imgtyp == img_typ_gif ||
+                             imgtyp == img_typ_miff || imgtyp == img_typ_im );
     num_files = (imgtyp==img_typ_r_g_b)? 3 : 1;
-
-    /* FIXME:  This is the logic that was here before, but it looks wrong */
-    channels_in_one_file = ( imgtyp == img_typ_tiff || imgtyp == img_typ_gif || 
-		             imgtyp == img_typ_miff || imgtyp == img_typ_im );
+    frame_size_bytes = 0;
+    if (!channels_in_one_file) {
+        int bytes_per_pixel = imgtyp == img_typ_rgb ? 3 :
+                              imgtyp == img_typ_fb ? 4 : 1;
+        off_t last_offset;
+        if (!rawFrameSize(image_sizes.width, image_sizes.height,
+                          bytes_per_pixel, &frame_size_bytes))
+            DXErrorGoto(ERROR_DATA_INVALID, "Image frame size is too large or invalid");
+        if (!Input_from_ADASD &&
+            (image_sizes.startframe < 0 ||
+             !rawFrameOffset(image_sizes.endframe, frame_size_bytes, &last_offset)))
+            DXErrorGoto(ERROR_DATA_INVALID, "Image frame offset is too large or invalid");
+    }
 
     for ( i=0; i<num_files; i++ )
     {
@@ -791,13 +809,13 @@ m_ReadImage ( Object *in, Object *out )
 		DXErrorGoto2 ( ERROR_DATA_INVALID, 
 			"#12240", imagefilename );
 	    }
+	    fh[i] = fd; /* owned even if seek fails */
 	    if ( !channels_in_one_file )
 		if ( lseek ( fd, (image_sizes.startframe*frame_size_bytes), 0 )
 		     != ( image_sizes.startframe * frame_size_bytes ) )
 		    DXErrorGoto3
 			( ERROR_INTERNAL, "#12270",
 			  image_sizes.startframe, imagefilename );
-	    fh[i] = fd;
 	}
     }
             
@@ -814,8 +832,7 @@ m_ReadImage ( Object *in, Object *out )
     fb_name = NULL;
 
     for ( i=0, frame = image_sizes.startframe;
-	       frame <= image_sizes.endframe;
-	  i++, frame+=delta ) 
+	       frame <= image_sizes.endframe; )
     {
 	if ((frame != image_sizes.startframe ) && 
 	    (delta != 1) &&
@@ -979,6 +996,10 @@ m_ReadImage ( Object *in, Object *out )
 
 	if (series && !DXSetSeriesMember(series,i,(float)frame,(Object)image))
 	    goto error;
+        if (image_sizes.endframe - frame < delta)
+            break;
+        ++i;
+        frame += delta;
     }
 
     if ( fh[0] >= 0 ) close  ( fh[0] );
