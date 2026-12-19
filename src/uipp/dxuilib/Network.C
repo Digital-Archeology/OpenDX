@@ -7,6 +7,10 @@
 /***********************************************************************/
 
 #include <dxconfig.h>
+#include <string>
+#include <limits.h>
+#include <errno.h>
+#include <ctype.h>
 #include "../base/defines.h"
 
 
@@ -4387,41 +4391,55 @@ void Network::sortNetwork()
   
 }
 
+static bool parseInteractorHeader(const char *comment, std::string& name,
+                                  int& instance)
+{
+    const char *cursor = comment;
+    while (isspace((unsigned char)*cursor)) ++cursor;
+    if (strncmp(cursor, "interactor", 10) != 0 ||
+        !isspace((unsigned char)cursor[10]))
+        return false;
+    const char *start = cursor + 10;
+    while (isspace((unsigned char)*start)) ++start;
+    const char *bracket = strchr(start, '[');
+    if (!bracket || bracket == start)
+        return false;
+    char *end;
+    errno = 0;
+    long parsed = strtol(bracket + 1, &end, 10);
+    if (end == bracket + 1 || errno == ERANGE || parsed <= 0 ||
+        parsed > INT_MAX || end[0] != ']' || end[1] != ':')
+        return false;
+    name.assign(start, bracket - start);
+    instance = (int)parsed;
+    return true;
+}
+
 void Network::cfgParseInteractorComment(const char* comment)
 {
     Symbol namesym;
-    int		items_parsed, instance;
-    char	interactor_name[1024];	// FIXME: allocate this
+    int instance;
+    std::string interactor_name;
 
     ASSERT(comment);
-
     this->parseState.control_panel = NUL(ControlPanel*);
-
-    items_parsed =
-        sscanf(comment, " interactor %[^[][%d]:",
-               interactor_name,
-               &instance);
-
-    /*
-     * If all items found...
-     */
-    if (items_parsed != 2)
+    if (!parseInteractorHeader(comment, interactor_name, instance))
     {
         ErrorMessage("Bad interactor comment file %s line %d\n",
                                         Network::ParseState::parse_file,yylineno);
-	Network::ParseState::error_occurred = TRUE;
-	return;
+        Network::ParseState::error_occurred = TRUE;
+        return;
     }
 
     /*
      * Get the symbol for the name of this node.
      * If not found in the symbol table it is an error.
      */
-    namesym = theSymbolManager->getSymbol(interactor_name);
+    namesym = theSymbolManager->getSymbol(interactor_name.c_str());
     if (!namesym) {
         ErrorMessage(
             "Interactor %s at line %d file %s not found in the symbol table",
-                        interactor_name, yylineno, Network::ParseState::parse_file);
+                        interactor_name.c_str(), yylineno, Network::ParseState::parse_file);
 	Network::ParseState::error_occurred = TRUE;
 	return;
     }
@@ -4435,7 +4453,7 @@ void Network::cfgParseInteractorComment(const char* comment)
     if (!this->parseState.node) {
         ErrorMessage(
            "Node %s (instance %d) not found in the program (file %s, line %d)",
-                        interactor_name, instance, 
+                        interactor_name.c_str(), instance,
 					Network::ParseState::parse_file, yylineno);
 	Network::ParseState::error_occurred = TRUE;
 	return;
