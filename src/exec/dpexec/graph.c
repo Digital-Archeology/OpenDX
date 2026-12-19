@@ -118,14 +118,24 @@ Error m__badfunc(Object *in, Object *out)
     return ERROR;
 }
 
+static int GvarDeleteMethod(void *p)
+{
+    return GvarDelete((gvar *)p);
+}
+
+static int ProgobjDeleteMethod(void *p)
+{
+    return progobjDelete((progobj *)p);
+}
+
 static PFIP gvar_methods[] =
 {
-    GvarDelete
+    GvarDeleteMethod
 };
 
 static PFIP progobj_methods[] =
 {
-    progobjDelete
+    ProgobjDeleteMethod
 };
 
 void ResetSubGraphIds()
