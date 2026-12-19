@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: MIT
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-checks:
+    name: Source checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check source tree, bitmaps and parallel MDF generation
+        run: python3 scripts/ci-source-checks.py
+
+  build:
+    name: Linux build (${{ matrix.configuration }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [minimal, image-and-data-formats]
+    env:
+      CONFIGURATION: ${{ matrix.configuration }}
+      CC: gcc-13
+      CXX: g++-13
+      CFLAGS: "-O1 -g -std=gnu11 -fcommon"
+      CXXFLAGS: "-O1 -g -std=gnu++14"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential gcc-13 g++-13 autoconf automake libtool \
+            flex bison pkg-config \
+            libmotif-dev libx11-dev libxt-dev libxext-dev libxmu-dev \
+            libxpm-dev libxinerama-dev libxi-dev libsm-dev libice-dev \
+            libgl1-mesa-dev libglu1-mesa-dev libjpeg-dev zlib1g-dev
+          if [[ "$CONFIGURATION" == image-and-data-formats ]]; then
+            sudo apt-get install -y --no-install-recommends \
+              libtiff-dev libnetcdf-dev libmagickcore-6.q16-dev
+          fi
+      - name: Configure
+        shell: bash
+        run: |
+          # Test the shipped script in the minimal build and the Autotools
+          # regeneration path in the optional-formats build.
+          options=(--prefix=/usr/local --with-x --without-javadx
+                   --without-hdf --without-cdf --disable-dependency-tracking)
+          if [[ "$CONFIGURATION" == image-and-data-formats ]]; then
+            autoreconf -fi
+            options+=(--with-tiff --with-netcdf --with-magick)
+          else
+            options+=(--without-tiff --without-netcdf --without-magick)
+          fi
+          if ! ./configure "${options[@]}"; then
+            if [[ -f config.log ]]; then
+              tail -n 200 config.log
+            fi
+            exit 1
+          fi
+          # These probes are optional to configure; do not allow a requested
+          # dependency to silently disappear from the build.
+          for feature in HAVE_LIBXM HAVE_LIBGL HAVE_LIBGLU; do
+            grep -Eq "^#define $feature 1( |$)" include/dxconfig.h
+          done
+          if [[ "$CONFIGURATION" == image-and-data-formats ]]; then
+            for feature in HAVE_LIBTIFF HAVE_LIBNETCDF HAVE_LIBMAGICK; do
+              grep -Eq "^#define $feature 1( |$)" include/dxconfig.h
+            done
+          else
+            if grep -Eq '^#define HAVE_LIB(TIFF|NETCDF|MAGICK) 1( |$)' include/dxconfig.h; then
+              echo "Unexpected optional format in minimal build" >&2
+              exit 1
+            fi
+          fi
+      - name: Build
+        run: make -j2
+      - name: Run Automake checks
+        run: make check
+      - name: Stage installation
+        run: make install DESTDIR="$RUNNER_TEMP/opendx-stage"
+      - name: Run executive smoke test
+        run: bash scripts/ci-smoke-test.sh "$RUNNER_TEMP/opendx-stage/usr/local/dx"
