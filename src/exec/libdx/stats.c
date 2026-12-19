@@ -21,7 +21,7 @@
  *  reasonably safe to change it if necessary.
  */
 struct stats {
-    double min, max, avg, sigma;   /* the values needed to combine stats */
+    double min, max, avg, sigma;   /* sigma is the sum of squared deviations (M2) */
     double sum, sumsq, counts;     /* from different fields */
     double isvalid;                /* set to 0 if all points invalid */
 };
@@ -162,6 +162,35 @@ static double determinant(double *a, int rank)
 
 
 
+/* Online centered moments and pairwise merging avoid cancellation in
+ * sum(x*x) - sum(x)^2/n. The existing derived-component layout is unchanged. */
+static void add_moment(struct stats *s, double value)
+{
+    double delta = value - s->avg;
+    s->counts++;
+    s->avg += delta / s->counts;
+    s->sigma += delta * (value - s->avg);
+}
+
+static void merge_moments(struct stats *s, const struct stats *part)
+{
+    double delta, total;
+    if (part->counts <= 0)
+        return;
+    if (s->counts == 0) {
+        s->avg = part->avg;
+        s->sigma = part->sigma;
+        s->counts = part->counts;
+        return;
+    }
+    delta = part->avg - s->avg;
+    total = s->counts + part->counts;
+    s->sigma += part->sigma + delta * delta *
+        (s->counts / total) * part->counts;
+    s->avg += delta * (part->counts / total);
+    s->counts = total;
+}
+
 #define scalar_stats(type, tmin, tmax) \
 static void                                                \
 type ## S_stat( type *dp, int size, struct stats *s, ICH inv) \
@@ -170,7 +199,7 @@ type ## S_stat( type *dp, int size, struct stats *s, ICH inv) \
     double thisval;					   \
 							   \
     s->min = tmax; s->max = tmin; s->sum = s->sumsq = 0.0; \
-    s->counts = s->isvalid = 0;				   \
+    s->counts = s->isvalid = 0; s->avg = s->sigma = 0.0; 				   \
 							   \
     for(i=0; i<size; i++) {				   \
         if (inv && (DXIsElementInvalidSequential(inv, i))) \
@@ -183,12 +212,11 @@ type ## S_stat( type *dp, int size, struct stats *s, ICH inv) \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
-	s->counts++;                                       \
+	add_moment(s, thisval);                              \
     }							   \
 							   \
     if (s->counts > 0) {				   \
-	s->avg = s->sum / s->counts;	   		   \
-        s->isvalid = 1;			   		   \
+	        s->isvalid = 1;			   		   \
     }							   \
 }							    
 
@@ -201,7 +229,7 @@ type ## v2D_stat( type *dp, int size, struct stats *s, ICH inv) \
     double thisval;					   \
 							   \
     s->min = tmax; s->max = tmin; s->sum = s->sumsq = 0.0; \
-    s->counts = 0;					   \
+    s->counts = 0; s->avg = s->sigma = 0.0; 					   \
 							   \
     for(i=0; i<size; i++, dp+=2) {			   \
         if (inv && (DXIsElementInvalidSequential(inv, i))) \
@@ -214,12 +242,11 @@ type ## v2D_stat( type *dp, int size, struct stats *s, ICH inv) \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
-	s->counts++;                                       \
+	add_moment(s, thisval);                              \
     }                                                      \
 							   \
     if (s->counts > 0) {				   \
-	s->avg = s->sum / s->counts;	   		   \
-        s->isvalid = 1;			   		   \
+	        s->isvalid = 1;			   		   \
     }							   \
 }
 
@@ -231,7 +258,7 @@ type ## v3D_stat( type *dp, int size, struct stats *s, ICH inv) \
     double thisval;					   \
 							   \
     s->min = tmax; s->max = tmin; s->sum = s->sumsq = 0.0; \
-    s->counts = 0;					   \
+    s->counts = 0; s->avg = s->sigma = 0.0; 					   \
 							   \
     for(i=0; i<size; i++, dp+=3) {			   \
         if (inv && (DXIsElementInvalidSequential(inv, i))) \
@@ -244,12 +271,11 @@ type ## v3D_stat( type *dp, int size, struct stats *s, ICH inv) \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
-	s->counts++;                                       \
+	add_moment(s, thisval);                              \
     }                                                      \
 							   \
     if (s->counts > 0) {				   \
-	s->avg = s->sum / s->counts;	   		   \
-        s->isvalid = 1;			   		   \
+	        s->isvalid = 1;			   		   \
     }							   \
 }
 
@@ -261,7 +287,7 @@ type ## vND_stat( type *dp, int size, int rank, struct stats *s, ICH inv) \
     double thisval;					   \
 							   \
     s->min = tmax; s->max = tmin; s->sum = s->sumsq = 0.0; \
-    s->counts = 0;					   \
+    s->counts = 0; s->avg = s->sigma = 0.0; 					   \
 							   \
     for(i=0; i<size; i++, dp+=rank) {			   \
         if (inv && (DXIsElementInvalidSequential(inv, i))) \
@@ -277,12 +303,11 @@ type ## vND_stat( type *dp, int size, int rank, struct stats *s, ICH inv) \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
-	s->counts++;                                       \
+	add_moment(s, thisval);                              \
     }                                                      \
 							   \
     if (s->counts > 0) {				   \
-	s->avg = s->sum / s->counts;	   		   \
-        s->isvalid = 1;			   		   \
+	        s->isvalid = 1;			   		   \
     }							   \
 }
 
@@ -295,7 +320,7 @@ type ## m2D_stat( type *dp, int size, struct stats *s, ICH inv) \
     double thisval;					   \
 							   \
     s->min = tmax; s->max = tmin; s->sum = s->sumsq = 0.0; \
-    s->counts = 0;					   \
+    s->counts = 0; s->avg = s->sigma = 0.0; 					   \
 							   \
     for(i=0; i<size; i++, dp+=4) {			   \
         if (inv && (DXIsElementInvalidSequential(inv, i))) \
@@ -308,12 +333,11 @@ type ## m2D_stat( type *dp, int size, struct stats *s, ICH inv) \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
-	s->counts++;                                       \
+	add_moment(s, thisval);                              \
     }                                                      \
 							   \
     if (s->counts > 0) {				   \
-	s->avg = s->sum / s->counts;	   		   \
-        s->isvalid = 1;			   		   \
+	        s->isvalid = 1;			   		   \
     }							   \
 }
 
@@ -325,7 +349,7 @@ type ## m3D_stat( type *dp, int size, struct stats *s, ICH inv) \
     double thisval;					   \
 							   \
     s->min = tmax; s->max = tmin; s->sum = s->sumsq = 0.0; \
-    s->counts = 0;					   \
+    s->counts = 0; s->avg = s->sigma = 0.0; 					   \
 							   \
     for(i=0; i<size; i++, dp+=9) {			   \
         if (inv && (DXIsElementInvalidSequential(inv, i))) \
@@ -338,12 +362,11 @@ type ## m3D_stat( type *dp, int size, struct stats *s, ICH inv) \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
-	s->counts++;                                       \
+	add_moment(s, thisval);                              \
     }                                                      \
 							   \
     if (s->counts > 0) {				   \
-	s->avg = s->sum / s->counts;	   		   \
-        s->isvalid = 1;			   		   \
+	        s->isvalid = 1;			   		   \
     }							   \
 }
 
@@ -355,7 +378,7 @@ type ## mND_stat( type *dp, int size, int rank, struct stats *s, ICH inv) \
     double thisval;					   \
 							   \
     s->min = tmax; s->max = tmin; s->sum = s->sumsq = 0.0; \
-    s->counts = 0;					   \
+    s->counts = 0; s->avg = s->sigma = 0.0; 					   \
 							   \
     for(i=0; i<size; i++, dp+=rank*rank) {		   \
         if (inv && (DXIsElementInvalidSequential(inv, i))) \
@@ -368,12 +391,11 @@ type ## mND_stat( type *dp, int size, int rank, struct stats *s, ICH inv) \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
-	s->counts++;                                       \
+	add_moment(s, thisval);                              \
     }                                                      \
 							   \
     if (s->counts > 0) {				   \
-	s->avg = s->sum / s->counts;	   		   \
-        s->isvalid = 1;			   		   \
+	        s->isvalid = 1;			   		   \
     }							   \
 }
 
@@ -385,7 +407,7 @@ type ## RS_stat( type *dp, type *inc, int size, struct stats *s, ICH inv) \
     double thisval, startval, incval;			   \
 							   \
     s->min = tmax; s->max = tmin; s->sum = s->sumsq = 0.0; \
-    s->counts = s->isvalid = 0;				   \
+    s->counts = s->isvalid = 0; s->avg = s->sigma = 0.0; 				   \
 							   \
     startval = (double)*dp;			  	   \
     incval = (double)*inc;			  	   \
@@ -400,12 +422,11 @@ type ## RS_stat( type *dp, type *inc, int size, struct stats *s, ICH inv) \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
-	s->counts++;                                       \
+	add_moment(s, thisval);                              \
     }							   \
 							   \
     if (s->counts > 0) {				   \
-	s->avg = s->sum / s->counts;	   		   \
-        s->isvalid = 1;			   		   \
+	        s->isvalid = 1;			   		   \
     }							   \
 }							    
 
@@ -718,7 +739,7 @@ Error DXStatistics (Object o, char *compname,
 	sp.max = ap->max;
 	sp.sum += ap->sum;
 	sp.sumsq += ap->sumsq;
-	sp.counts += ap->counts;
+	merge_moments(&sp, ap);
 
     } else {
 
@@ -824,10 +845,10 @@ Error DXStatistics (Object o, char *compname,
      */
     if (min) *min = sp.min;
     if (max) *max = sp.max;
-    if (avg && sp.counts) *avg = sp.sum / sp.counts;
+    if (avg && sp.counts) *avg = sp.avg;
     if (stdev && sp.counts > 1 && (sp.max != sp.min))  {
 	double temp;
-	temp = (sp.sumsq - (sp.sum * sp.sum / sp.counts)) / (sp.counts - 1);
+	temp = sp.sigma / (sp.counts - 1);
 	if (temp > 0.0)
 	    *stdev = sqrt(temp);
     }
@@ -1136,7 +1157,7 @@ AccumulateStats(Object o, char *compname, char *statname, Stats sp, int *iv,
 	    
 	    sp->sum += ap->sum;
 	    sp->sumsq += ap->sumsq;
-	    sp->counts += ap->counts;
+	    merge_moments(sp, ap);
 	    (*iv)++;
 	}
 	
@@ -1300,6 +1321,7 @@ static Stats Add__Stats(Object o, char *compname,
 	 */
 	s->sum = s->avg * size;
 	s->sumsq = s->avg * s->avg * size;
+	s->sigma = 0.0; /* all items have the same value */
 	s->counts = size;  
 
 	if (s->counts <= 0)
