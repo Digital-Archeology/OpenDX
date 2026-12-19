@@ -347,6 +347,7 @@ static Error ConnectVoronoiField(Field ino, Vector normal)
   /* need to be at least three XXX*/
   if (validcount < 3) {
     DXWarning("there must be at least three valid positions to connect");
+    DXFreeInvalidComponentHandle(handle);
     return OK;
   }
   
