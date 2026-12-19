@@ -24,38 +24,32 @@ class FindStackElement
 
   private:
 
-    char   name[64];		// FIXME: these should be duplicated
-    char   label[64];		// FIXME: these should be duplicated
-    int    instance;
+    std::string name;
+    std::string label;
+    int instance;
 
   public:
-
-    FindStackElement(char* name, int instance, char *label)
-    {
-        strcpy(this->name, name);
-        strcpy(this->label, label);
-        this->instance = instance;
-    };
-
-    ~FindStackElement() { };
+    FindStackElement(const char* name, int instance, const char* label)
+        : name(name), label(label), instance(instance) {}
 };
 
 
 
-void FindStack::push(char* name, int instance, char* label)
+
+void FindStack::push(const char* name, int instance, const char* label)
 {
     FindStackElement* element = new FindStackElement(name, instance, label);
     this->Stack::push((const void*)element);
 }
 
-boolean FindStack::pop(char* name, int* instance, char* label)
+boolean FindStack::pop(std::string& name, int* instance, std::string& label)
 {
     FindStackElement* element;
 
     element = (FindStackElement*)this->Stack::pop();
     if (element) {
-       strcpy(name, element->name);
-       strcpy(label, element->label);
+       name.swap(element->name);
+       label.swap(element->label);
        *instance = element->instance;
        delete element;
        return (TRUE); 
