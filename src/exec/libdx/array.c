@@ -9,6 +9,7 @@
 #include <dxconfig.h>
 
 #include <stdarg.h>
+#include <limits.h>
 #include <string.h>
 #include "arrayClass.h"
 
@@ -58,10 +59,21 @@ Array
 _dxf_NewArrayV(Type type, Category category, int rank, int *shape,
 	   struct array_class *class)
 {
-    int i;
-    Array a = (Array) _dxf_NewObject((struct object_class *)class);
+    int i, itemsize;
+    Array a;
+    if (rank < 0 || rank > INT_MAX / (int)sizeof(int) || (rank && !shape))
+        DXErrorReturn(ERROR_BAD_PARAMETER, "invalid array rank or shape");
+    itemsize = DXTypeSize(type) * DXCategorySize(category);
+    if (itemsize <= 0)
+        return NULL;
+    for (i = 0; i < rank; ++i) {
+        if (shape[i] <= 0 || itemsize > INT_MAX / shape[i])
+            DXErrorReturn(ERROR_BAD_PARAMETER, "invalid or oversized array extent");
+        itemsize *= shape[i];
+    }
+    a = (Array) _dxf_NewObject((struct object_class *)class);
     if (!a)
-	return NULL;
+        return NULL;
 
     /* specified info */
     a->type = type;
@@ -82,13 +94,7 @@ _dxf_NewArrayV(Type type, Category category, int rank, int *shape,
 	a->shape = NULL;
 
     /* size is derived */
-    a->size = DXTypeSize(type) * DXCategorySize(category);
-    if (!a->size)
-	return NULL;
-    for (i=0; i<rank; i++)
-	a->size *= shape[i];
-    if (!a->size)
-	DXErrorReturn(ERROR_BAD_PARAMETER, "extent specified as 0 in DXNewArray");
+    a->size = itemsize;
     a->items = 0;
     a->data = NULL;
     DXcreate_lock(&a->inprogress, "in progress");
@@ -111,7 +117,8 @@ DXNewArray(Type type, Category category, int rank, ...)
     int i;
     va_list arg;
 
-    ASSERT(rank<100);
+    if (rank < 0 || rank > (int)(sizeof(shape)/sizeof(shape[0])))
+        DXErrorReturn(ERROR_BAD_PARAMETER, "invalid array rank");
 
     /* collect args */
     va_start(arg,rank);
@@ -181,7 +188,8 @@ DXTypeCheckV(Array a, Type type, Category category, int rank, int *shape)
     Category c;
     int i, r, s[100];
 
-    ASSERT(rank<100);
+    if (rank < 0 || rank > (int)(sizeof(shape)/sizeof(shape[0])))
+        DXErrorReturn(ERROR_BAD_PARAMETER, "invalid array rank");
 
     if (!DXGetArrayInfo(a, NULL, &t, &c, &r, NULL))
 	return NULL;
@@ -206,7 +214,8 @@ DXTypeCheck(Array a, Type type, Category category, int rank, ...)
     int i;
     va_list arg;
 
-    ASSERT(rank<100);
+    if (rank < 0 || rank > (int)(sizeof(shape)/sizeof(shape[0])))
+        DXErrorReturn(ERROR_BAD_PARAMETER, "invalid array rank");
 
     /* collect args */
     va_start(arg,rank);
@@ -301,11 +310,18 @@ DXAddArrayData(Array a, int start, int n, Pointer data)
 {
     CHECKARRAY(a, CLASS_ARRAY);   /* only valid for irregular arrays */
 
+    if (start < 0 || n < 0 || start > INT_MAX - n ||
+        a->size <= 0 || start + n > INT_MAX / a->size)
+        DXErrorReturn(ERROR_BAD_PARAMETER, "invalid or oversized array data range");
+
     /* expand if necessary */
     /* second test guarantees that we allocate a buffer */
     if (start+n > a->allocated || a->allocated==0) {
 	/* allocate 25% extra iff this is a realloc */	
-        int alloc = (a->allocated? (start+n)*5/4 : start+n);
+        int alloc = start + n;
+        int extra = alloc / 4;
+        if (a->allocated && extra <= INT_MAX / a->size - alloc)
+            alloc += extra;
 	if (!DXAllocateArray(a, alloc))
 	    return NULL;
     }
@@ -326,6 +342,9 @@ Array
 DXAllocateArray(Array a, int n)
 {
     CHECKARRAY(a, CLASS_ARRAY);    /* only valid for irregular arrays */
+
+    if (n < 0 || a->size <= 0 || n > INT_MAX / a->size)
+        DXErrorReturn(ERROR_BAD_PARAMETER, "invalid or oversized array allocation");
 
     /* second test guarantees something will be allocated even if 0 length */
     if (n > a->allocated || a->allocated==0) {
