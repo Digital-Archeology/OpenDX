@@ -17,6 +17,11 @@
 #endif
 #include <string.h> // for strerror
 #include <errno.h> // for errno
+#include <limits.h>
+#include <string>
+#if defined(DXD_WIN)
+#include <direct.h>
+#endif
 #include <Xm/CascadeB.h>
 #include <Xm/DrawingA.h>
 #include <Xm/Frame.h>
@@ -858,8 +863,8 @@ EditorWindow::~EditorWindow()
 
     if (this->addingDecorators) delete this->addingDecorators;
     if (this->pendingPaste) delete this->pendingPaste;
-    if (this->copiedNet) delete this->copiedNet;
-    if (this->copiedCfg) delete this->copiedCfg;
+    if (this->copiedNet) delete[] this->copiedNet;
+    if (this->copiedCfg) delete[] this->copiedCfg;
     if (this->executed_nodes) delete this->executed_nodes;
     if (this->errored_standins) delete this->errored_standins;
     if (this->layout_controller) delete this->layout_controller;
@@ -5956,23 +5961,46 @@ Window root = RootWindowOfScreen(screen);
     // Assign to copied{Net,Cfg} after owning the selection in case owning also
     // makes you lose it.
     //
-    if (this->copiedNet) delete this->copiedNet;
+    if (this->copiedNet) delete[] this->copiedNet;
     this->copiedNet = (char *)net_buffer;
-    if (this->copiedCfg) delete this->copiedCfg;
+    if (this->copiedCfg) delete[] this->copiedCfg;
     this->copiedCfg = (char *)cfg_buffer;
 
     return retVal;
 }
 
+// Read a selection file, allowing a missing .cfg for macros.
+static bool readSelectionFile(const char *filename, long limit, bool optional,
+                              char *&buffer, int& length)
+{
+    FILE *f = fopen(filename, RD_FLAG);
+    if (!f) return optional && errno == ENOENT;
+    long size = -1;
+    if (fseek(f, 0, SEEK_END) == 0)
+        size = ftell(f);
+    if (size < 0 || size > limit || fseek(f, 0, SEEK_SET) != 0) {
+        fclose(f);
+        return false;
+    }
+    char *data = new char[size + 1];
+    bool ok = fread(data, 1, size, f) == (size_t)size && !ferror(f);
+    if (fclose(f) != 0) ok = false;
+    if (!ok) {
+        delete[] data;
+        return false;
+    }
+    data[size] = '\0';
+    buffer = data;
+    length = (int)size;
+    return true;
+}
+
 //
-// caller must free the returned memory
+// caller must free the returned memory with delete[]
 //
 char* EditorWindow::createNetFileFromSelection(int& net_len, char** cfg_out, int& cfg_len)
 {
-char netfilename[256];
-char cfgfilename[256];
-FILE *netf;
-char msg[128];
+
 
     net_len = cfg_len = 0;
     if (cfg_out) *cfg_out = NUL(char*);
@@ -5990,100 +6018,50 @@ char msg[128];
 	if (decor->isSelected()) dselected++;
     if ((dselected == 0) && (nselected == 0)) return NUL(char*);
 
-    //
-    // Get 2 temp file names for the .net and .cfg files
-    // FIXME:  We need a DXApplication::getTmpFile().  The code
-    // to form tmp file names off the tmp directory is used in several places.
-    //
     const char *tmpdir = theDXApplication->getTmpDirectory();
-    int tmpdirlen = STRLEN(tmpdir);
-    if (!tmpdirlen) return NUL(char*);
-    if (tmpdir[tmpdirlen-1] == '/') {
-	sprintf(netfilename, "%sdx%d.net", tmpdir, getpid());
-	sprintf(cfgfilename, "%sdx%d.cfg", tmpdir, getpid());
-    } else {
-	sprintf(netfilename, "%s/dx%d.net", tmpdir, getpid());
-	sprintf(cfgfilename, "%s/dx%d.cfg", tmpdir, getpid());
-    }
-    unlink (netfilename);
-    unlink (cfgfilename);
- 
-    if ((netf = fopen(netfilename, "a+")) == NULL) {
-	sprintf (msg, "Copy failed: %s", strerror(errno));
-	WarningMessage(msg);
-	return NUL(char*);
-    }
- 
-    //
-    // Save .net/.cfg into the temp directory;
-    //
-    this->network->printNetwork (netf, PrintCut);
-    this->network->cfgPrintNetwork (cfgfilename, PrintCut);
-    fclose(netf);
- 
-
-    //
-    // Read the .net and .cfg back it, and save their contents
-    //
-    netf = NUL(FILE*);
-    if ((netf = fopen(netfilename, RD_FLAG)) == NULL) {
-	sprintf (msg, "Copy failed (fopen): %s", strerror(errno));
-	WarningMessage(msg);
-	return NUL(char*);
+    if (!tmpdir || !*tmpdir) return NULL;
+    std::string scratch(tmpdir);
+    scratch += "/dx-selection-XXXXXX";
+#if defined(DXD_WIN)
+    if (!_mktemp(&scratch[0]) || _mkdir(scratch.c_str()) != 0)
+        return NULL;
+#else
+    if (!mkdtemp(&scratch[0]))
+        return NULL;
+#endif
+    const std::string netfilename = scratch + "/selection.net";
+    const std::string cfgfilename = scratch + "/selection.cfg";
+    FILE *netf = fopen(netfilename.c_str(), "w");
+    char *net_buffer = NULL, *cfg_buffer = NULL;
+    bool ok = false;
+    if (netf) {
+        bool printed = this->network->printNetwork(netf, PrintCut);
+        bool closed = fclose(netf) == 0;
+        if (printed && closed &&
+            this->network->cfgPrintNetwork(cfgfilename.c_str(), PrintCut) &&
+            readSelectionFile(netfilename.c_str(), 63000, false,
+                              net_buffer, net_len) && net_len != 0 &&
+            (!cfg_out || readSelectionFile(cfgfilename.c_str(), INT_MAX-1,
+                                           true, cfg_buffer, cfg_len)))
+            ok = true;
     }
 
-    unsigned char *cfg_buffer = NULL;
-
-    struct STATSTRUCT statb;
-    if (cfg_out) {
-	FILE *cfgf = fopen(cfgfilename, RD_FLAG);
-	if ((cfgf) && (STATFUNC(cfgfilename, &statb) != -1)) {
-	    cfg_len = (unsigned int)statb.st_size;
-	    cfg_buffer = (unsigned char *)(cfg_len?new char[1+cfg_len]:NULL);
-
-	    if (fread((char*)cfg_buffer, sizeof(char), cfg_len, cfgf) != cfg_len) {
-		sprintf (msg, "Copy failed (fread): %s", strerror(errno));
-		WarningMessage(msg);
-		fclose(cfgf);
-		delete cfg_buffer;
-		return NUL(char*);
-	    }
-	    cfg_buffer[cfg_len] = '\0';
-	    fclose(cfgf);
-	    cfgf = NUL(FILE*);
-	    unlink (cfgfilename);
-	}
+    unlink(netfilename.c_str());
+    unlink(cfgfilename.c_str());
+#if defined(DXD_WIN)
+    _rmdir(scratch.c_str());
+#else
+    rmdir(scratch.c_str());
+#endif
+    if (!ok) {
+        delete[] net_buffer;
+        delete[] cfg_buffer;
+        net_len = cfg_len = 0;
+        WarningMessage("Copy failed. Check temporary storage or try transferring in pieces.");
+        return NULL;
     }
-
-    if (STATFUNC(netfilename, &statb) == -1) {
-	sprintf (msg, "Copy failed (stat): %s", strerror(errno));
-	WarningMessage(msg);
-	fclose(netf);
-        return NUL(char*);
-    }
-    net_len = (unsigned int)statb.st_size;
-    if (!net_len) return NUL(char*);
-    if (net_len > 63000) {
-	WarningMessage ("Too much data. Try transferring in pieces.");
-	fclose(netf);
-	return NUL(char*);
-    }
-    unsigned char *net_buffer = (unsigned char *)(net_len?new char[1+net_len]:NULL);
-
-    if (fread((char*)net_buffer, sizeof(char), net_len, netf) != net_len) {
-	sprintf (msg, "Copy failed (fread): %s", strerror(errno));
-	WarningMessage(msg);
-	fclose(netf);
-	delete net_buffer;
-        return NUL(char*);
-    }
-    net_buffer[net_len] = '\0';
-    fclose(netf);
-    unlink (netfilename);
-
-    if (cfg_out) *cfg_out = (char*)cfg_buffer;
-    else if (cfg_buffer) delete cfg_buffer;
-    return (char*)net_buffer;
+    if (cfg_out) *cfg_out = cfg_buffer;
+    return net_buffer;
 }
 
 //
@@ -6152,13 +6130,13 @@ Time tstamp = XtLastTimestampProcessed(d);
     ASSERT (w);
 
     if (this->copiedNet) {
-	delete this->copiedNet;
+	delete[] this->copiedNet;
 	this->copiedNet = NUL(char*);
 	this->pasteNodeCmd->deactivate();
 	XtDisownSelection (w, file_atom, tstamp);
     }
     if (this->copiedCfg) {
-	delete this->copiedCfg;
+	delete[] this->copiedCfg;
 	this->copiedCfg = NUL(char*);
     }
 
@@ -6246,11 +6224,11 @@ void EditorWindow_LoseSelectionCB(Widget w, Atom *)
     ASSERT(editor);
 
     if (editor->copiedNet) {
-	delete editor->copiedNet;
+	delete[] editor->copiedNet;
 	editor->copiedNet = NUL(char*);
     }
     if (editor->copiedCfg) {
-	delete editor->copiedCfg;
+	delete[] editor->copiedCfg;
 	editor->copiedCfg = NUL(char*);
     }
     editor->pasteNodeCmd->deactivate();
