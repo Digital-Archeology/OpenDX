@@ -3293,9 +3293,9 @@ boolean Node::beginDXCallModule(FILE *f)
 					    this->getInputNameString(i));
 		char *code = p->getObjectCodeDecl(INDENT,oname);
 		if (code) {
-		    if (fprintf(f,code) <= 0)
+		    if (fprintf(f,"%s",code) <= 0)
 			return FALSE;
-		    delete code;
+		    delete[] code;
 		}
 	    }
 	}
@@ -3378,14 +3378,14 @@ boolean Node::callDXCallModule(FILE *f)
 		init_code = p->getObjectCreateCode(INDENT,oname,input_val);
 	    }
 	
-	    if (init_code && fprintf(f,init_code) <= 0) {
-		delete init_code;
+	    if (init_code && fprintf(f,"%s",init_code) <= 0) {
+		delete[] init_code;
 		return FALSE;
 	    }
 	    r = fprintf(f,"%sDXModSetObjectInput(minput + %d,\"%s\",%s);\n",
 				    INDENT,ninput++, input_name, input_val) > 0;
 	    if (init_code)
-		delete init_code;
+		delete[] init_code;
 	    if (!r)
 		return FALSE;
 	}
@@ -3472,11 +3472,11 @@ boolean Node::endDXCallModule(FILE *f)
 		Parameter *p = this->getInputParameter(i);
 	  	char *cleanup_code = p->getObjectCleanupCode(INDENT,oname);
 		if (cleanup_code) {
-		    if (fprintf(f,cleanup_code) <= 0) {
-			delete cleanup_code;
+		    if (fprintf(f,"%s",cleanup_code) <= 0) {
+			delete[] cleanup_code;
 			return FALSE;
 		    }
-		    delete cleanup_code;
+		    delete[] cleanup_code;
 		}
 	    }
 	}
