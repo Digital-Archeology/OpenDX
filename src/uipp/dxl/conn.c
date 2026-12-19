@@ -387,9 +387,9 @@ DXLStartChild(const char *string, const char *host, int* inp, int* outp, int* er
     {
 	if (err >= 0) {
 	    char buf[2048];
-	    int n = read(err,buf,2048);
-	    buf[n] = '\0';
-	    fprintf(stderr,buf);
+	    int n = read(err,buf,sizeof(buf));
+	    if (n > 0)
+	        fwrite(buf, 1, (size_t)n, stderr);
 	}
 #if defined(intelnt) || defined(WIN32)
     TerminateProcess(child, -1);
