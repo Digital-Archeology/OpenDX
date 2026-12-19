@@ -63,7 +63,7 @@ _dxfDrawMonoInCurrentContext (void* globals, dxObject o, Camera c, int buttonUp)
   DEFGLOBALDATA(globals);
   DEFPORT(PORT_HANDLE);
   gatherO gather = NULL;
-  int r;
+  Error r;
 
 
 #if defined(DX_NATIVE_WINDOWS)
@@ -120,7 +120,7 @@ _dxfDrawMonoInCurrentContext (void* globals, dxObject o, Camera c, int buttonUp)
   _dxf_STARTFRAME(LWIN);
 
     _dxf_CLEARBUFFER(LWIN);
-    _dxfDrawEither(gather, globals, o, c, buttonUp);
+    r = _dxfDrawEither(gather, globals, o, c, buttonUp);
 
 #if defined(DX_NATIVE_WINDOWS)
     _dxf_SWAP_BUFFERS(PORT_CTX);
