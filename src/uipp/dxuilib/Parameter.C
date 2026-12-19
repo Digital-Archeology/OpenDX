@@ -6,6 +6,10 @@
 /*    "IBM PUBLIC LICENSE - Open Visualization Data Explorer"          */
 /***********************************************************************/
 
+#include <sstream>
+#include <string>
+#include <limits.h>
+#include <cmath>
 #include <dxconfig.h>
 #include "../base/defines.h"
 
@@ -371,102 +375,58 @@ const char* const *Parameter::getValueOptions()
 char *Parameter::getObjectCodeDecl(const char *indent, const char *tag)
 {
     if (!this->hasValue())
-	return NULL;
-
-    char *p, *code = new char[1024];
+        return NULL;
     Type type = this->getValueType();
-    int i, count,items,tuples, hasDecimal;
-    double *values, *data;
-
-    switch (this->getValueType()) {
-
-        case DXType::IntegerListType:
-        case DXType::VectorListType:
-        case DXType::ScalarListType:
-
-	    items = DXValue::GetDoublesFromList(
-			this->getValueString(),type,&data,&tuples);
-	    
-	    count = items * tuples;
-
-	    for (i = hasDecimal = 0; i < count && ! hasDecimal; i++)
-	        if ((int)data[i] != data[i])
-		    hasDecimal = 1;
-
-	    if (hasDecimal)
-	    {
-		sprintf(code,"%sfloat %s_tmp1[] = { ",indent, tag);
-		for (i=0, p = code+STRLEN(code) ; i<count ; i++, p+=STRLEN(p))
-		{
-		    sprintf(p," %g", data[i]); 
-		    if (i != (count-1) && count > 1) strcat(p,", ");
-		}
-		strcat(p,"};\n");
-	    }
-	    else
-	    {
-		sprintf(code,"%sint %s_tmp1[] = { ",indent, tag);
-		for (i=0, p = code+STRLEN(code) ; i<count ; i++, p+=STRLEN(p))
-		{
-		    sprintf(p," %d", (int)data[i]); 
-		    if (i != (count-1) && count > 1) strcat(p,", ");
-		}
-		strcat(p,"};\n");
-	    }
-
-	    delete data;
- 
-	    break;
-
-        case DXType::FlagType:
-        case DXType::IntegerType:
-        case DXType::ScalarType:
-        case DXType::VectorType:
-	    count =  this->getComponentCount();
-
-	    values = new double[count];
-
-	    for (i = hasDecimal = 0; i < count; i++)
-	    {
-		values[i] = this->getComponentValue(i+1);
-		if ((int)values[i] != values[i])
-		    hasDecimal = 1;
-	    }
-
-	    if (hasDecimal)
-	    {
-		sprintf(code,"%sfloat %s_tmp1[] = { ",indent, tag);
-		for (i=0, p = code+STRLEN(code) ; i<count ; i++, p+=STRLEN(p))
-		{
-		    sprintf(p," %g", values[i]);
-		    if (i != (count-1) && count > 1) strcat(p,", ");
-		}
-		strcat(p,"};\n");
-	    }
-	    else
-	    {
-		sprintf(code,"%sint %s_tmp1[] = { ",indent, tag);
-		for (i=0, p = code+STRLEN(code) ; i<count ; i++, p+=STRLEN(p))
-		{
-		    sprintf(p," %g", values[i]);
-		    if (i != (count-1) && count > 1) strcat(p,", ");
-		}
-		strcat(p,"};\n");
-	    }
-		
-	    delete values;
-
-	    break;
-
-        default:
-	    delete code;
-	    code = NULL;
-
+    int count = 0, items = 0, tuples = 0;
+    double *values = NULL;
+    switch (type) {
+    case DXType::IntegerListType:
+    case DXType::VectorListType:
+    case DXType::ScalarListType:
+        items = DXValue::GetDoublesFromList(this->getValueString(), type,
+                                            &values, &tuples);
+        if (items < 0 || tuples <= 0 || items > INT_MAX / tuples) {
+            delete[] values;
+            return NULL;
+        }
+        count = items * tuples;
+        break;
+    case DXType::FlagType:
+    case DXType::IntegerType:
+    case DXType::ScalarType:
+    case DXType::VectorType:
+        count = this->getComponentCount();
+        if (count < 0)
+            return NULL;
+        values = new double[count];
+        for (int i = 0; i < count; ++i)
+            values[i] = this->getComponentValue(i + 1);
+        break;
+    default:
+        return NULL;
     }
-
-    return code;
-
+    if (count && !values)
+        return NULL;
+    bool hasDecimal = false;
+    for (int i = 0; i < count; ++i)
+        if (values[i] < INT_MIN || values[i] > INT_MAX ||
+            !std::isfinite(values[i]) || std::floor(values[i]) != values[i])
+            hasDecimal = true;
+    std::ostringstream code;
+    code << indent << (hasDecimal ? "float " : "int ") << tag << "_tmp1[] = { ";
+    for (int i = 0; i < count; ++i) {
+        if (i) code << ", ";
+        if (hasDecimal) code << values[i];
+        else code << static_cast<int>(values[i]);
+    }
+    code << "};\n";
+    delete[] values;
+    std::string result = code.str();
+    char *copy = new char[result.size() + 1];
+    memcpy(copy, result.c_str(), result.size() + 1);
+    return copy;
 }
+
 //
 // Get a string that represents the libDX C code to generate
 // a DX Object from the value of the parameter.  The code is
@@ -479,7 +439,9 @@ char *Parameter::getObjectCreateCode(const char *indent,
     if (!this->hasValue())
 	return NULL;
 
-    char *listitem, *code = new char[1024], varspec[128];
+    size_t capacity = strlen(indent) + strlen(lvalue) * 3 +
+        strlen(tag) + strlen(this->getValueString()) + 1024;
+    char *code = new char[capacity];
     int i, rank, shape, items;
     Type type = this->getValueType();
     DXTensor tensor;
@@ -496,14 +458,19 @@ char *Parameter::getObjectCreateCode(const char *indent,
 	    items = DXValue::GetDoublesFromList(
 			this->getValueString(),type,&data,&shape);
 	    
-	    count = items * shape;
+	    if (items < 0 || shape <= 0 || items > INT_MAX / shape) {
+            delete[] data;
+            delete[] code;
+            return NULL;
+        }
+        count = items * shape;
 
 	    for (i = hasDecimal = 0; i < count && ! hasDecimal; i++)
-	        if ((int)data[i] != data[i])
+	        if (!std::isfinite(data[i]) || data[i] < INT_MIN || data[i] > INT_MAX || std::floor(data[i]) != data[i])
 		    hasDecimal = 1;
 
 
-	    delete data;
+	    delete[] data;
 	    break;
 
         case DXType::FlagType:
@@ -517,20 +484,20 @@ char *Parameter::getObjectCreateCode(const char *indent,
 	    for (i = hasDecimal = 0; i < count; i++)
 	    {
 		double value = this->getComponentValue(i+1);
-		if ((int)value != value)
+		if (!std::isfinite(value) || value < INT_MIN || value > INT_MAX || std::floor(value) != value)
 		    hasDecimal = 1;
 	    }
 
 	    break;
 	
         case DXType::StringType:
-	    sprintf(code,
+	    snprintf(code, capacity,
 		"%s%s = (Object)DXNewString(%s);\n",
 		indent,lvalue,this->getValueString());
 	    return code;
 
         default:
-	    sprintf(code,"%s%s = NULL;\n",indent,lvalue);
+	    snprintf(code, capacity,"%s%s = NULL;\n",indent,lvalue);
             fprintf(stderr,"Conversion to DX Object for type %s"
                            " not supported yet.\n",DXType::TypeToString(type)); 
 	    return code;
@@ -538,7 +505,7 @@ char *Parameter::getObjectCreateCode(const char *indent,
     
     rank = (shape == 1) ? 0 : 1;
     
-    sprintf(code,
+    snprintf(code, capacity,
 	"    %s = (Object)DXNewArray(%s, CATEGORY_REAL, %d, %d);\n"
 	"    if (%s == NULL) goto error;\n"
 	"    if (DXAddArrayData((Array)%s,0,%d,%s_tmp1) == NULL)\n"
