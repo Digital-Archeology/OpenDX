@@ -8,6 +8,7 @@ dnl Process this file with autoconf to produce a configure script.
 AC_CONFIG_SRCDIR([include/dx/arch.h])
 AC_CONFIG_HEADERS([include/dxconfig.h])
 AM_INIT_AUTOMAKE
+AM_MAINTAINER_MODE([disable])
 AC_DISABLE_SHARED
 AC_PROG_LIBTOOL
 
