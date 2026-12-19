@@ -199,6 +199,9 @@ typedef union YYSTYPE {
 
 /* Copy the second part of user declarations.  */
 
+/* Shared lexer/error declarations; the original grammar is not shipped. */
+#include "_compparse.h"
+
 
 /* Line 214 of yacc.c.  */
 #line 204 "y.tab.c"
