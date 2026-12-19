@@ -510,8 +510,8 @@ extern "C" void FindToolDialog_RedoCB(Widget    widget,
                                 XtPointer clientData,
                                 XtPointer callData)
 {
-    char   name[500];
-    char   label[500];
+    std::string name, label;
+    bool popped = false;
     int    instance;
 
     ASSERT(clientData);
@@ -521,17 +521,21 @@ extern "C" void FindToolDialog_RedoCB(Widget    widget,
 
     while (NOT stop)
     {
-        (data->redoStack)->pop(name, &instance, label);
-        if ((result = data->selectNode(name, instance, FALSE)) == 0)
+        if (!(data->redoStack)->pop(name, &instance, label)) {
+            data->redoSens(False);
+            break;
+        }
+        popped = true;
+        if ((result = data->selectNode(&name[0], instance, FALSE)) == 0)
         {
 	    WarningMessage("Cannot find tool %s in the visual program.",
-		name);
+		name.c_str());
             stop = TRUE;
         }
         else
         {
             data->undoSens(True);
-            (data->undoStack)->push(name,instance,label);
+            (data->undoStack)->push(name.c_str(),instance,label.c_str());
             if(result > 0)
                 stop = TRUE;
         }
@@ -543,15 +547,18 @@ extern "C" void FindToolDialog_RedoCB(Widget    widget,
         }
     }
 
-    XmTextSetString(data->text, label);
+    if (popped) {
+        label.push_back('\0');
+        XmTextSetString(data->text, &label[0]);
+    }
 }
 
 extern "C" void FindToolDialog_UndoCB(Widget    widget,
                                 XtPointer clientData,
                                 XtPointer callData)
 {
-    char   name[50];
-    char   label[50];
+    std::string name, label;
+    bool popped = false;
     int    instance;
 
     ASSERT(clientData);
@@ -561,17 +568,21 @@ extern "C" void FindToolDialog_UndoCB(Widget    widget,
 
     while (NOT stop)
     {
-        (data->undoStack)->pop(name, &instance, label);
-        if ((result = data->selectNode(name, instance, FALSE)) == 0)
+        if (!(data->undoStack)->pop(name, &instance, label)) {
+            data->undoSens(False);
+            break;
+        }
+        popped = true;
+        if ((result = data->selectNode(&name[0], instance, FALSE)) == 0)
         {
 	    WarningMessage("Cannot find tool %s in the visual program.",
-		name);
+		name.c_str());
             stop = TRUE;
         }
         else
         {
             data->redoSens(True);
-            (data->redoStack)->push(name,instance,label);
+            (data->redoStack)->push(name.c_str(),instance,label.c_str());
             if(result > 0)
                 stop = TRUE;
         }
@@ -583,7 +594,10 @@ extern "C" void FindToolDialog_UndoCB(Widget    widget,
         }
     }
 
-    XmTextSetString(data->text, label);
+    if (popped) {
+        label.push_back('\0');
+        XmTextSetString(data->text, &label[0]);
+    }
 }
 
 extern "C" void FindToolDialog_TextChangeCB(Widget    widget,
