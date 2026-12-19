@@ -20,3 +20,4 @@ libDXL_la_SOURCES = close.c	conn.c connect.c dict.c	execute.c exit.c	\
 	socket.c value.c windows.c x11.c object.c
 
 libDXL_la_LDFLAGS = -version-info $(MAJOR_VERSION):$(MINOR_VERSION)$(MICRO_VERSION):0
+libDXL_la_LIBADD = $(top_builddir)/src/exec/libdx/libLIBDX.la $(top_builddir)/src/exec/libdx/libDXlite.la $(top_builddir)/src/exec/libDXcallm.la
