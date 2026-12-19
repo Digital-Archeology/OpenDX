@@ -754,6 +754,15 @@ Error DXOutboard (Object *in, Object *out)
     return _dxfExRemote(in, out);
 }
 
+static void
+_dxfExRemoteDXqmessage(char *who, char *message, ...)
+{
+    va_list arg;
+    va_start(arg,message);
+    DXqmessage(who, message, arg);
+    va_end(arg);
+}
+
 Error
 _dxfExRemote (Object *in, Object *out)
 {
@@ -981,7 +990,6 @@ _dxfExRemote (Object *in, Object *out)
 		Object whoObj = NULL;
 		Object msgObj = NULL;
 		char *who, *msg;
-		va_list nolist;
 		
 		whoObj = DXGetEnumeratedMember((Group)obj, 0, NULL);
 		if (!whoObj || !DXExtractString(whoObj, &who))
@@ -991,7 +999,7 @@ _dxfExRemote (Object *in, Object *out)
 		if (!msgObj || !DXExtractString(msgObj, &msg))
 		    goto message_cleanup;
 
-		DXqmessage (who, msg, nolist);
+		_dxfExRemoteDXqmessage (who, "%s", msg);
 	    }
 	    /* async request */
 	    if (isMsg == 2)

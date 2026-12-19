@@ -1429,13 +1429,8 @@ void GraphLayout::repositionNewPlacements (Node* root, boolean disjoint, List& p
     boolean group_had_placements=TRUE;
     int minx1, miny1, maxx1, maxy1;
 
-    // 
-    // At this point n is not initialized but the method only reads from
-    // n if the connected list hasn't been built yet.  At this point,
-    // all such lists are built, so the uninitialized n is supplied here
-    // only as a misfeature of the api.
-    //
-    List* connected = ninfo->getConnectedNodes(n);
+    // Use the root if the connected-node list has not yet been built.
+    List* connected = ninfo->getConnectedNodes(root);
 
     if (!disjoint) {
 	// Form the bounding box of the starting condition 
