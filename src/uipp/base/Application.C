@@ -136,7 +136,7 @@ void Application::installDefaultResources(Widget baseWidget)
     //this->setDefaultResources(baseWidget, Application::DefaultResources);
 }
 
-boolean Application::initializeWindowSystem(unsigned int *argcp, char **argv) 
+boolean Application::initializeWindowSystem(int *argcp, char **argv)
 {
 
     //
@@ -149,7 +149,7 @@ boolean Application::initializeWindowSystem(unsigned int *argcp, char **argv)
 	     NULL,			// command line options table
 	     0,				// number of entries in options table
 #if XtSpecificationRelease > 4
-	     (int*)argcp,
+	     argcp,
 #else
 	     argcp,
 #endif
@@ -235,7 +235,7 @@ boolean Application::initializeWindowSystem(unsigned int *argcp, char **argv)
     return TRUE;
 }
 
-void Application::parseCommand(unsigned int* argcp, char** argv,
+void Application::parseCommand(int* argcp, char** argv,
                                XrmOptionDescList optlist, int optlistsize)
 {
     char res_file[256];
@@ -280,7 +280,7 @@ void Application::parseCommand(unsigned int* argcp, char** argv,
     //
 }
 
-boolean Application::initialize(unsigned int* argcp, char** argv)
+boolean Application::initialize(int* argcp, char** argv)
 {
     //
     // Initialize the window system if not done already.
