@@ -14,6 +14,7 @@
 #include <malloc.h>
 #endif
 #include <string.h>
+#include <limits.h>
 
 #include "dxlP.h"
 
@@ -127,18 +128,36 @@ DXLGetInputScalar(DXLConnection *conn,
 	sts = ERROR;
     return sts;
 }
+/* DXL returns a quoted DX string. Copy its contents without treating
+ * whitespace as a delimiter or overrunning the caller's buffer. */
+static DXLError copy_quoted_value(const char *reply, int capacity, char *value)
+{
+    size_t len = strlen(reply);
+    if (capacity <= 0 || !value || len < 2 || reply[0] != '"' ||
+        reply[len - 1] != '"' || len - 2 >= (size_t)capacity)
+        return ERROR;
+    memcpy(value, reply + 1, len - 2);
+    value[len - 2] = 0;
+    return OK;
+}
+
 DXLError
 DXLGetInputString(DXLConnection *conn,
     const char *macro, const char *module, const int instance, const int number,
     const int valueLen, char *value)
 {
-    char *rbuf = MALLOC(valueLen + 32);
+    char *rbuf;
     int sts;
+    if (!value || valueLen <= 0 || valueLen > INT_MAX - 32)
+        return ERROR;
+    rbuf = MALLOC(valueLen + 32);
+    if (!rbuf)
+        return ERROR;
 
     sts = DXLGetInputValue(conn, macro, module, instance,number, 
-					sizeof(rbuf), rbuf);
-    if (sts == OK && sscanf(rbuf, "\"%s\"", value) != 1)
-	sts = ERROR;
+					valueLen + 32, rbuf);
+    if (sts == OK)
+        sts = copy_quoted_value(rbuf, valueLen, value);
     FREE(rbuf);
     return sts;
 }
@@ -193,13 +212,18 @@ DXLGetOutputString(DXLConnection *conn,
     const char *macro, const char *module, const int instance, const int number,
     const int valueLen, char *value)
 {
-    char *rbuf = MALLOC(valueLen + 32);
+    char *rbuf;
     int sts;
+    if (!value || valueLen <= 0 || valueLen > INT_MAX - 32)
+        return ERROR;
+    rbuf = MALLOC(valueLen + 32);
+    if (!rbuf)
+        return ERROR;
 
     sts = DXLGetOutputValue(conn, macro, module, instance,number, 
-					sizeof(rbuf), rbuf);
-    if (sts == OK && sscanf(rbuf, "\"%s\"", value) != 1)
-	sts = ERROR;
+					valueLen + 32, rbuf);
+    if (sts == OK)
+        sts = copy_quoted_value(rbuf, valueLen, value);
     FREE(rbuf);
     return sts;
 }
