@@ -17,6 +17,8 @@ extern int DXmain(int argc, char **argv, char **envp);
 #if defined(intelnt) || defined(WIN32)
 #include <dx/arch.h>
 #include <windows.h>
+#include <shellapi.h>
+#include <stdlib.h>
 #endif
 
 #if defined(DX_NATIVE_WINDOWS)
@@ -49,18 +51,21 @@ void sig(int s)
 
 #if defined(DX_NATIVE_WINDOWS) && defined(_WINDOWS)
 
-/* The following creates memory that won't be freed. */
-char * WideToAnsi(LPCWSTR wstr) {
-	char *cvtval;
-	int len = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, 
-		wstr, -1, NULL, 0, NULL, NULL);
-	cvtval = (char *) DXAllocate (len  1);
-	len = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, 
-		wstr, -1, cvtval, len, NULL, NULL);
-	if(!len) {
-		printf("Error converting argv.\n");
-	}
-	return cvtval;
+static char * WideToAnsi(LPCWSTR wstr) {
+    int len = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS,
+        wstr, -1, NULL, 0, NULL, NULL);
+    char *result;
+    if (len <= 0)
+        return NULL;
+    result = (char *)malloc(len);
+    if (!result)
+        return NULL;
+    if (!WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS,
+                            wstr, -1, result, len, NULL, NULL)) {
+        free(result);
+        return NULL;
+    }
+    return result;
 }
 
 char **argv = NULL;
@@ -99,8 +104,24 @@ main (argc, argv, envp)
 
 #if defined(DX_NATIVE_WINDOWS) && defined(_WINDOWS)
 	wargv = CommandLineToArgvW( GetCommandLineW(), &argc );
-	for(i=0; i < argc; i)
-		argv[i] = WideToAnsi(wargv[i]);
+    if (!wargv || argc < 0)
+        return 1;
+    argv = (char **)calloc((size_t)argc + 1, sizeof(*argv));
+    if (!argv) {
+        LocalFree(wargv);
+        return 1;
+    }
+    for (i = 0; i < argc; ++i) {
+        argv[i] = WideToAnsi(wargv[i]);
+        if (!argv[i]) {
+            while (i > 0)
+                free(argv[--i]);
+            free(argv);
+            LocalFree(wargv);
+            return 1;
+        }
+    }
+    LocalFree(wargv);
 	if (!DXInitializeWindows(hInstance)) {
 			MessageBox(NULL, TEXT("Could not initialize windows. Now exiting."),
 				TEXT("DXInit Error"), MB_OK | MB_ICONERROR);
@@ -116,6 +137,16 @@ main (argc, argv, envp)
 
     signal(SIGSEGV, sig);
 
+#if defined(DX_NATIVE_WINDOWS) && defined(_WINDOWS)
+    {
+        int status = DXmain(argc, argv, envp);
+        for (i = 0; i < argc; ++i)
+            free(argv[i]);
+        free(argv);
+        return status;
+    }
+#else
     return DXmain(argc, argv, envp);
+#endif
 }
 

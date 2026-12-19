@@ -106,7 +106,7 @@ static int DXReallyEmptyField(Field f)
 /* isnan doesn't exist for ibmpvs */
 #if defined(ibmpvs)
 #define isnan(a) 0
-#elsif defined(intelnt) || defined(WIN32)
+#elif defined(intelnt) || defined(WIN32)
 #define isnan(a) _isnan(a)
 #endif
 
