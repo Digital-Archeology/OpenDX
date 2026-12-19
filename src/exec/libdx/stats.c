@@ -490,7 +490,7 @@ static void                                                 \
 type ## mND_conv( type *dp, int size, int rank, float *fp)  \
 {							    \
     int i;   						    \
-    for(i=0; i<size; i++, dp+=16) *fp++ = (float) type ## _det(dp, rank); \
+    for(i=0; i<size; i++, dp+=(size_t)rank*rank) *fp++ = (float) type ## _det(dp, rank); \
 }
 
 
