@@ -14,6 +14,7 @@
 #include "DXValue.h"
 #include "DXStrings.h"
 #include "lex.h"
+#include <memory>
 
 //
 //  This does not need to be a member function.
@@ -52,65 +53,23 @@ IsVector(const char *s, int& index, int& tuple)
 
 DXTensor::~DXTensor()
 {
-	int i;
-
-	if (this->dimensions > 1) {
-	    int components=this->dim_sizes[0];
-	    for (i=0 ; i<components; i++)
-		if (this->tensors[i])
-		    delete this->tensors[i];
-	    if (this->tensors) delete this->tensors;
-	} else {
-	    if (this->scalars) delete this->scalars;
-	}
-	if (this->strval) 
-	    delete this->strval;
-	if (this->dim_sizes)
-	    delete this->dim_sizes;
+    for (size_t i = 0; i < tensors.size(); ++i)
+        delete tensors[i];
 }
 
-DXTensor*
-DXTensor::dup()
+DXTensor* DXTensor::dup()
 {
-	int i, components;
-	DXTensor *t;
-
-	t = new DXTensor;
-	t->dimensions = dimensions;
-	t->dim_sizes = new char[dimensions];
-	ASSERT(t->dim_sizes);
-	for (i=0 ; i<dimensions ; i++)
-		t->dim_sizes[i] = dim_sizes[i];
-	components=dim_sizes[0];
-
-	if (dimensions > 1) {
-	    t->tensors = new DXTensor*[components];
-	    for (i=0 ; i<components; i++)
-		t->tensors[i] = tensors[i]->dup();
-	} else {
-	    t->scalars = new double[components];
-	    ASSERT(t->scalars);
-	    for (i=0 ; i<components; i++)
-		t->scalars[i] = scalars[i];
-	}
-	return t;
-}
-
-
-#if 0 // 8/18/93
-#include <memory.h>
-static void *
-Realloc (void *ptr, int size)
-{
-    char *nptr = new char[size];
-    if (ptr)
-    {
-	memcpy((char*)nptr, ptr, size);
-	delete ptr;
+    std::unique_ptr<DXTensor> t(new DXTensor);
+    t->dimensions = dimensions;
+    t->dim_sizes = dim_sizes;
+    t->scalars = scalars;
+    for (size_t i = 0; i < tensors.size(); ++i) {
+        std::unique_ptr<DXTensor> child(tensors[i]->dup());
+        t->tensors.push_back(child.get());
+        child.release();
     }
-    return nptr;	
+    return t.release();
 }
-#endif
 
 //
 // Set the value of this according to the value parsed from s.
@@ -122,12 +81,27 @@ Realloc (void *ptr, int size)
 boolean
 DXTensor::setValue(const char *s, int& index)
 {
+    DXTensor parsed;
+    int next = index;
+    if (!s || !parsed.parseValue(s, next))
+        return FALSE;
+    scalars.swap(parsed.scalars);
+    tensors.swap(parsed.tensors);
+    dim_sizes.swap(parsed.dim_sizes);
+    dimensions = parsed.dimensions;
+    strval.clear();
+    index = next;
+    return TRUE;
+}
+
+boolean
+DXTensor::parseValue(const char *s, int& index)
+{
 	int j;
 	int components = 0;
 	int ndim = 1, loc_index = index;
 	char c;
 	boolean saw_value = FALSE, saw_right_bracket = FALSE;
-	boolean saw_scalar =  FALSE;
 	DXTensor *subv = NUL(DXTensor*); 
 
 	SkipWhiteSpace(s,loc_index);
@@ -141,44 +115,31 @@ DXTensor::setValue(const char *s, int& index)
 		c = s[loc_index];
 		if (c == '[') {
 			/* Vectors are not allowed if we already saw a scalar  */
-			if (saw_scalar)
+			if (!scalars.empty())
 				goto error;
-			subv = new DXTensor;
-			if (!subv->setValue(s, loc_index)) {
-				delete subv;
-				goto error;
-			}
-			this->tensors = (DXTensor**)REALLOC(this->tensors,
-				++components*sizeof(DXTensor*));
-			ASSERT(this->tensors);
-
-			this->tensors[components-1] = subv;
-			if (ndim == 1) {	/* First sub-component */
-				/* Copy the sub-dimensions up to this vector */
-				ndim += subv->dimensions;
-				this->dim_sizes = (char*)REALLOC(this->dim_sizes, 
-					ndim * sizeof(*dim_sizes));
-				ASSERT(this->dim_sizes);
-				for (j=0 ; j<subv->dimensions ; j++ )
-					this->dim_sizes[j+1] = subv->dim_sizes[j];
-			} else { 		
-				/* Ensure that next elements have the correct dimensionality */
-				if (subv->dimensions != ndim-1) {
-					delete subv;
-					goto error;
-				}
-				for (j=1 ; j<ndim ; j++) 
-					if (this->dim_sizes[j] != subv->dim_sizes[j-1]) {
-						this->tensors[components-1] = NULL;
-						delete subv;
-						goto error;
-					}
-			}
+            std::unique_ptr<DXTensor> child(new DXTensor);
+            subv = child.get();
+            if (!subv->setValue(s, loc_index))
+                goto error;
+            this->tensors.push_back(subv);
+            child.release();
+            ++components;
+            if (ndim == 1) {
+                ndim += subv->dimensions;
+                dim_sizes.resize(ndim);
+                for (j = 0; j < subv->dimensions; ++j)
+                    dim_sizes[j+1] = subv->dim_sizes[j];
+            } else {
+                if (subv->dimensions != ndim-1)
+                    goto error;
+                for (j = 1; j < ndim; ++j)
+                    if (dim_sizes[j] != subv->dim_sizes[j-1])
+                        goto error;
+            }
 			saw_value = TRUE;
 		} else if (c == ']') {
 			if (saw_value == FALSE)
 				goto error;
-			saw_scalar = FALSE;
 			saw_right_bracket = TRUE;
 			loc_index++;
 			break;
@@ -186,7 +147,6 @@ DXTensor::setValue(const char *s, int& index)
 			if (!saw_value)	/* This checks for ',,' */
 				goto error;
 			saw_value = FALSE;
-			saw_scalar = FALSE;
 			loc_index++;
 		} else {
 			/* Scalars are not allowed if we already saw a sub-vector */
@@ -201,12 +161,9 @@ DXTensor::setValue(const char *s, int& index)
 				goto error;
 			loc_index = tmp;
 
-			this->scalars =(double*)REALLOC(this->scalars,
-				++components * sizeof(*scalars));
-			ASSERT(this->scalars);
-			this->scalars[components-1] = val;
+            scalars.push_back(val);
+            ++components;
 			saw_value = TRUE;
-			saw_scalar = TRUE;
 		}
 	}
 
@@ -214,16 +171,10 @@ DXTensor::setValue(const char *s, int& index)
 		goto error;
 
 	/* Set the dimension at this level of brackets */
-	if (!this->dim_sizes)
-		this->dim_sizes = new char;
-	this->dim_sizes[0] = components;
-	this->dimensions = ndim;
-
-	// Be sure that the string representation is cleared when the value changes.
-	if (strval) {
-		delete strval;
-		this->strval = NUL(char*);
-	}
+    dim_sizes.resize(ndim);
+    dim_sizes[0] = components;
+    dimensions = ndim;
+    strval.clear();
 
 	index = loc_index;
 	return TRUE;
@@ -261,44 +212,21 @@ DXTensor::setValue(const char *s)
     return this->setValue(s, i);
 }
 
-// 
-// On entrance, index points to the location to begin insterting characters 
-// into s.
-// On exit, index points to the NULL in the string.
-//
-char *
-DXTensor::formatTensor(char *s, int& index)
+// Append a tensor using the established scalar and bracket formatting.
+void DXTensor::formatTensor(std::string& s)
 {
-	int i,components = dim_sizes[0];
-
-	s[index++] = '[';
-	s[index++] = ' ';
-	s[index] = '\0';
-
-	if (dimensions > 1) {
-	    for (i=0 ; i<components; i++) {
-		tensors[i]->formatTensor(s,index);
-		if (i != (components-1))  
-		    s[index++] = ' ';
-	   	s[index] = '\0';
-	    }
-	} else {
-	    for (i=0 ; i<components; i++) {
-		char buf[128];
-		DXValue::FormatDouble(scalars[i], buf);
-		int cnt = strlen(buf);	
-		strcpy(&s[index],buf);
-		index += cnt;
-		if (i != (components-1)) s[index++] = ' ';
-	   	s[index] = '\0';
-	    }
-	}
-
-	s[index++] = ' ';
-	s[index++] = ']';
-	s[index] = '\0';	
-	
-	return s;
+    s += "[ ";
+    for (int i = 0; i < dim_sizes[0]; ++i) {
+        if (i) s += ' ';
+        if (dimensions > 1)
+            tensors[i]->formatTensor(s);
+        else {
+            char buf[128];
+            DXValue::FormatDouble(scalars[i], buf);
+            s += buf;
+        }
+    }
+    s += " ]";
 }
 
 //
@@ -309,44 +237,17 @@ DXTensor::formatTensor(char *s, int& index)
 const char *
 DXTensor::getValueString()
 {
-	int i, cnt;
-	
-	if (strval)
-		return (strval); 
-
-#if 0	
-	values = 1;
-	for (i=0 ; i<dimensions ; i++) 
-		values *= dim_sizes[i]; 
-	brackets = 1;
-	for (i=0 ; i<dimensions-1 ; i++) 
-		brackets += 2 * dim_sizes[i] * brackets;
-	brackets += 2;	// For 2 outer brackets
-	cnt =  9 * values + brackets + (brackets + values);
-#else
-	cnt = 128;	// FIXME
-#endif
-
-	strval = new char[cnt]; 
-
-	i = 0;
-	formatTensor(strval,i);
-
-	// Let's be sure we didn't overrun the array.
-	ASSERT(i < cnt);
-
-	return (strval);
-	
+    if (strval.empty() && dimensions > 0)
+        formatTensor(strval);
+    return strval.c_str();
 }
+
 boolean DXTensor::setVectorComponentValue(int component, double val)
 {
-    ASSERT(this->getDimensions() == 1);
-    ASSERT(this->dim_sizes[0] >= component);
-    this->scalars[component-1] = val;
-    if (this->strval) {
-	delete this->strval;
-	this->strval = NULL;
-    }
+    if (dimensions != 1 || component <= 0 || component > dim_sizes[0])
+        return FALSE;
+    scalars[component-1] = val;
+    strval.clear();
     return TRUE;
 }
 
@@ -358,7 +259,7 @@ int DXTensor::getDimensionSize(int dim)
 {
     ASSERT(dim > 0);
     ASSERT(this->getDimensions() >= dim);
-    ASSERT(this->dim_sizes);
+    ASSERT(!this->dim_sizes.empty());
     
     return this->dim_sizes[dim-1];
 }
