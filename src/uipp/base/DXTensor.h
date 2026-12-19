@@ -15,6 +15,8 @@
 
 
 #include "Base.h"
+#include <string>
+#include <vector>
 
 
 boolean IsTensor(const char *s, int& index);
@@ -35,12 +37,16 @@ class DXTensor : public Base
     //
     // Private member data:
     //
-	double	 *scalars;		// List of scalar values
-	DXTensor **tensors;		// List of vector values
-	int	dimensions;		// Number of dimensions in the vector
-	char	*dim_sizes;		// Size of each dimension.
-	char 	*strval;		// String representing vector value.	
-	char	*formatTensor(char *s, int& index);
+    std::vector<double> scalars;
+    std::vector<DXTensor*> tensors;
+    int dimensions;
+    std::vector<int> dim_sizes;
+    std::string strval;
+    void formatTensor(std::string& s);
+    boolean parseValue(const char *s, int& index);
+    // Copying is performed by dup(), not by shallow copying child pointers.
+    DXTensor(const DXTensor&);
+    DXTensor& operator=(const DXTensor&);
 
   protected:
     //
@@ -54,11 +60,7 @@ class DXTensor : public Base
     //
     // Constructor:
     //
-    DXTensor(){ scalars = NUL(double*); 
-		tensors = NUL(DXTensor**); 
-		dimensions = 0;
-		dim_sizes = NUL(char*); 
-		strval = NUL(char*);  }
+    DXTensor() : dimensions(0) {}
 
     //
     // Destructor:
@@ -100,7 +102,7 @@ class DXTensor : public Base
     double	getVectorComponentValue(int component) 
 		{
 		    ASSERT(this->getDimensions() == 1);
-		    ASSERT(this->dim_sizes[0] >= component);
+		    ASSERT(component > 0 && this->dim_sizes[0] >= component);
 		    return this->scalars[component-1];
 		} 
     int		getVectorComponentCount()
