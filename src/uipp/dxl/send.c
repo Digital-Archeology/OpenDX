@@ -275,11 +275,11 @@ DXLQuery(DXLConnection *conn, const char *string,
 {
     int found;
     int requestId;
-    DXLEvent    event;
+    DXLEvent    event = {0};
     DXLPacketTypeEnum ptype;
 
 
-    if (conn->fd < 0)
+    if (!conn || conn->fd < 0 || length < 0 || (length && !result))
         goto error;
 
 
@@ -325,11 +325,20 @@ DXLQuery(DXLConnection *conn, const char *string,
         goto error;
     }
 
-    strncpy(result, event.contents, length);
-
-    DXLClearEvent(&event);
-
-    return length;
+    {
+        int response_length = (int)strlen(event.contents);
+        if (length > 0) {
+            if (response_length >= length) {
+                result[0] = 0;
+                DXLClearEvent(&event);
+                errno = ERANGE;
+                return -1;
+            }
+            memcpy(result, event.contents, response_length + 1);
+        }
+        DXLClearEvent(&event);
+        return response_length;
+    }
 
 error:
     return -1;
