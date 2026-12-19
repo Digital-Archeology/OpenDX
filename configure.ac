@@ -8,6 +8,7 @@ dnl Process this file with autoconf to produce a configure script.
 AC_CONFIG_SRCDIR([include/dx/arch.h])
 AC_CONFIG_HEADERS([include/dxconfig.h])
 AM_INIT_AUTOMAKE
+AM_MAINTAINER_MODE([disable])
 AC_DISABLE_SHARED
 AC_PROG_LIBTOOL
 
@@ -218,6 +219,33 @@ AC_DEFINE_UNQUOTED(BSH, "$bsh_path", [Path to the system's Bourne shell.])
 dnl End of command line options configuration
 
 dnl Start DX configuration
+AC_PROG_CXX
+# OpenDX C++ compatibility mode (begin).
+# The legacy byte macro clashes with std::byte in C++17 standard headers.
+# Respect explicit language-standard options and older compiler defaults.
+if test "$GXX" = yes; then
+    dx_cxx_std_selected=no
+    for dx_cxx_arg in $CXX $CXXFLAGS $CPPFLAGS; do
+        case "$dx_cxx_arg" in
+            -std=*|--std=*|-ansi) dx_cxx_std_selected=yes ;;
+        esac
+    done
+    if test "$dx_cxx_std_selected" = no; then
+        if printf '%s\n' '#if __cplusplus < 201703L' '#error Not C++17 or newer' '#endif' |
+            (eval "$CXX $CXXFLAGS $CPPFLAGS -E -x c++ -") >&5 2>&5
+        then
+            if ! printf '%s\n' '#if __cplusplus != 201402L' '#error Not C++14' '#endif' |
+                (eval "$CXX $CXXFLAGS -std=gnu++14 $CPPFLAGS -E -x c++ -") >&5 2>&5
+            then
+                echo "configure: error: C++14 compatibility mode is required; set CXXFLAGS explicitly" >&2
+                exit 1
+            fi
+            CXXFLAGS="$CXXFLAGS -std=gnu++14"
+            echo "Using GNU++14 for OpenDX compatibility"
+        fi
+    fi
+fi
+# OpenDX C++ compatibility mode (end).
 AC_LANG([C++])
 AC_CHECK_HEADERS(stdlib.h)
 AC_LANG([C])
