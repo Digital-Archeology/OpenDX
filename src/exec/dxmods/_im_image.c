@@ -341,16 +341,19 @@ static Error write_im(RWImageArgs *iargs) {
 
         err = WriteImage(new_frame_info, image);
         if(err == 0) {
+            DXSetError(ERROR_INTERNAL, "reason = %s, description = %s",
+                       image->exception.reason ? image->exception.reason : "",
+                       image->exception.description ? image->exception.description : "");
             DXFree(copycolors);
             DestroyImage(image);
             DestroyImageInfo(new_frame_info);
             DestroyImageInfo(image_info);
-#if MagickLibVersion > 0x0537
-            DestroyConstitute();
+#if MagickLibVersion > 0x0657
+	    ConstituteComponentTerminus();
+#elif MagickLibVersion > 0x0537
+	    DestroyConstitute();
 #endif
-             DXSetError(ERROR_INTERNAL, "reason = %s, description = %s",
-                        image->exception.reason,
-                        image->exception.description);
+            return ERROR;
         }
         
 
@@ -362,7 +365,9 @@ static Error write_im(RWImageArgs *iargs) {
             DestroyImage(image);
             DestroyImageInfo(new_frame_info);
             DestroyImageInfo(image_info);
-#if MagickLibVersion > 0x0537
+#if MagickLibVersion > 0x0657
+	    ConstituteComponentTerminus();
+#elif MagickLibVersion > 0x0537
             DestroyConstitute();
 #endif
             DXErrorReturn( ERROR_INTERNAL , "out of memory allocating buffer _im_image.c");
@@ -406,7 +411,9 @@ append_cleanup:
         DestroyImage(image);
         DestroyImageInfo(image_info);
         DestroyImageInfo(new_frame_info);
-#if MagickLibVersion > 0x0537
+#if MagickLibVersion > 0x0657
+	ConstituteComponentTerminus();
+#elif MagickLibVersion > 0x0537
         DestroyConstitute();
 #endif
         
@@ -532,7 +539,9 @@ image_cleanup:
         DXFree(copycolors);
         DestroyImage(image);
         DestroyImageInfo(image_info);
-#if MagickLibVersion > 0x0537
+#if MagickLibVersion > 0x0657
+	ConstituteComponentTerminus();
+#elif MagickLibVersion > 0x0537
         DestroyConstitute();
 #endif
     }

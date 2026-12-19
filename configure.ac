@@ -798,8 +798,38 @@ LIB_MAGICK=''
 if test "$with_magick" != 'no'
 then
     AS_MESSAGE([checking for ImageMagick support ......])
-    AC_CHECK_PROG(HAVE_MC, Magick-config, yes, no)
+    AC_CHECK_PROG(HAVE_MC, MagickCore-config, yes, no)
 
+    magick_save_CPPFLAGS="$CPPFLAGS"
+    magick_save_LIBS="$LIBS"
+    magick_config=''
+    magick_archive=''
+    if test "$ARCH" != "intelnt"; then
+        if test "$HAVE_MC" = "yes" &&
+           magick_cppflags=`MagickCore-config --cppflags` &&
+           magick_ldflags=`MagickCore-config --ldflags` &&
+           magick_libs=`MagickCore-config --libs`; then
+            magick_config=MagickCore-config
+            magick_archive=libMagickCore.a
+        elif command -v pkg-config >/dev/null 2>&1 &&
+             pkg-config --exists MagickCore &&
+             magick_cppflags=`pkg-config --cflags MagickCore` &&
+             magick_libs=`pkg-config --libs MagickCore`; then
+            magick_config=pkg-config
+            magick_ldflags=''
+            magick_archive=libMagickCore.a
+        elif command -v Magick-config >/dev/null 2>&1 &&
+             magick_cppflags=`Magick-config --cppflags` &&
+             magick_ldflags=`Magick-config --ldflags` &&
+             magick_libs=`Magick-config --libs`; then
+            magick_config=Magick-config
+            magick_archive=libMagick.a
+        fi
+        if test -n "$magick_config"; then
+            CPPFLAGS="$magick_cppflags $CPPFLAGS"
+            LIB_MAGICK="$magick_ldflags $magick_libs"
+        fi
+    fi
     failed=0;
     passed=0;
     AC_CHECK_HEADER([magick/api.h],[passed=`expr $passed + 1`],[failed=`expr $failed + 1`])
@@ -835,9 +865,12 @@ dnl The ImageMagick configuration can be collected with an ImageMagick
 dnl routine. This allows us to simplify the configuration of all the
 dnl format configuration libraries.
 
- if test "$HAVE_MC" = "yes" ; then
-    LIB_MAGICK="`Magick-config --ldflags` `Magick-config --libs`"
-    AC_CHECK_LIB( Magick,GetImageInfo, passed=`expr $passed + 1`, failed=`expr $failed + 1`, [ $LIB_MAGICK ])
+ if test -n "$magick_config" ; then
+    LIBS="$LIB_MAGICK $magick_save_LIBS"
+    AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <magick/api.h>]],
+                                    [[ImageInfo info; GetImageInfo(&info);]])],
+                   [passed=`expr $passed + 1`], [failed=`expr $failed + 1`])
+    LIBS="$magick_save_LIBS"
     AC_MSG_CHECKING(if ImageMagick package is complete)
     if test $passed -gt 0
     then
@@ -846,12 +879,8 @@ dnl format configuration libraries.
 	AC_MSG_RESULT(no -- some components failed test)
         have_magick='no (failed tests)'
     else
-dnl	CFLAGS="`Magick-config --cflags` $CFLAGS"
-	CPPFLAGS="`Magick-config --cppflags` $CPPFLAGS"
-	LIB_MAGICK="$LIBS `Magick-config --ldflags` `Magick-config --libs`"
-dnl UNIQUIFY will remove duplicate library tokens leaving the last instance.
-	AC_UTILS_UNIQUIFY($LIB_MAGICK, LIBS)
-	FMT_LIBS="$FMT_LIBS libMagick.a"
+	LIBS="$LIB_MAGICK $magick_save_LIBS"
+	FMT_LIBS="$FMT_LIBS $magick_archive"
 	AC_DEFINE(HAVE_LIBMAGICK, 1, [Define to 1 if you have the ImageMagick libraries])
 	AC_MSG_RESULT(yes)
         have_magick='yes'
@@ -860,9 +889,14 @@ dnl UNIQUIFY will remove duplicate library tokens leaving the last instance.
         AC_MSG_RESULT(no)
     fi
   else
-	AC_MSG_RESULT(no - Magick-config not found)
+	AC_MSG_RESULT(no - ImageMagick configuration not found)
   fi
 fi
+    if test "$have_magick" != "yes"; then
+        CPPFLAGS="$magick_save_CPPFLAGS"
+        LIBS="$magick_save_LIBS"
+        LIB_MAGICK=''
+    fi
 fi
 
 AC_LANG([C++])
