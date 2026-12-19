@@ -74,7 +74,7 @@ ModalWarningMessage(Widget parent, const char *fmt, ...)
 
     va_start(ap, fmt);
 
-    vsprintf(buffer,(char*)fmt,ap);
+    vsnprintf(buffer, sizeof(buffer), fmt, ap);
     theWarningDialogManager->modalPost(parent, buffer);
 
     va_end(ap);
@@ -90,7 +90,7 @@ WarningMessage(const char *fmt, ...)
 
     va_start(ap, fmt);
 
-    vsprintf(buffer,(char*)fmt,ap);
+    vsnprintf(buffer, sizeof(buffer), fmt, ap);
     theWarningDialogManager->post(theApplication->getRootWidget(), buffer);
 
     va_end(ap);

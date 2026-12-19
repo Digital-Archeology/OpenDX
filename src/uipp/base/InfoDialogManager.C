@@ -91,7 +91,7 @@ ModalInfoMessage(Widget parent, const char *fmt, ...)
 
         va_start(ap, fmt);
 
-        vsprintf(buffer,(char*)fmt,ap);
+        vsnprintf(buffer, sizeof(buffer), fmt, ap);
 
         theInfoDialogManager->modalPost(parent, buffer);
 
@@ -106,23 +106,10 @@ void
 InfoMessage(const char *fmt, ...)
 {
         va_list ap;
-        char *p, buffer[1024];      
-	int len = STRLEN(fmt);
-
-  	if (len > 512) 
-	    p = new char[len * 2];
-	else
-	    p = buffer;
-	
+        char buffer[1024];
         va_start(ap, fmt);
-
-        vsprintf(p,(char*)fmt,ap);
-
-        theInfoDialogManager->post(NULL,p);
-
-	if (p != buffer)
-	    delete p;
-
+        vsnprintf(buffer, sizeof(buffer), fmt, ap);
+        theInfoDialogManager->post(NULL,buffer);
         va_end(ap);
 }
 
