@@ -16,6 +16,7 @@
 
 
 #include "Stack.h"
+#include <string>
 
 
 //
@@ -35,9 +36,9 @@ class FindStack : protected Stack
 
     ~FindStack() { this->clear(); };
 
-    void push(char* name, int instance, char *label);
+    void push(const char* name, int instance, const char *label);
 
-    boolean pop(char* name, int* instance, char *label);
+    boolean pop(std::string& name, int* instance, std::string& label);
     
     void clear();
 
