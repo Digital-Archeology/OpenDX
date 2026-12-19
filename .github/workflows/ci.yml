@@ -61,12 +61,14 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          # Test the shipped script in the minimal build and the Autotools
-          # regeneration path in the optional-formats build.
+          # Git checkout timestamps are not release-tarball timestamps.
+          # Regenerate both builds with the installed Autotools rather than
+          # allowing make to invoke the obsolete aclocal-1.9/automake-1.9.
+          # The source-checks job still verifies the shipped configure script.
+          autoreconf -fi
           options=(--prefix=/usr/local --with-x --without-javadx
                    --without-hdf --without-cdf --disable-dependency-tracking)
           if [[ "$CONFIGURATION" == image-and-data-formats ]]; then
-            autoreconf -fi
             options+=(--with-tiff --with-netcdf --with-magick)
           else
             options+=(--without-tiff --without-netcdf --without-magick)
