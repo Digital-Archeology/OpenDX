@@ -235,40 +235,101 @@ writeToSFILE(SFILE *sf, char *buf, int n)
 
 extern SFILE *_dxd_exSockFD;
 
+/* A successful zero-byte read is EOF, not a transient read error. */
+static int
+_SFILE_retryable(int error)
+{
+    return error == EAGAIN
+#ifdef EWOULDBLOCK
+        || error == EWOULDBLOCK
+#endif
+        ;
+}
+
+#if defined(HANDLE_SOCKET)
+static void
+_SFILE_socket_error(void)
+{
+    int error = WSAGetLastError();
+    errno = error == WSAEWOULDBLOCK ? EAGAIN :
+            error == WSAEINTR ? EINTR : EIO;
+}
+#endif
+
+/* Poll with a zero timeout or block with a NULL timeout. */
+static int
+_SFILE_wait(SFILE *sf, struct timeval *timeout)
+{
+    int fd = SFILEfileno(sf);
+    fd_set fds;
+    FD_ZERO(&fds);
+#if defined(HANDLE_SOCKET)
+    if (((struct sfile *)sf)->type == SFILE_SOCKET)
+    {
+        int result;
+        FD_SET(((struct sfile *)sf)->socket, &fds);
+        result = select(0, &fds, NULL, NULL, timeout);
+        if (result < 0)
+            _SFILE_socket_error();
+        return result;
+    }
+#endif
+    if (fd < 0 || fd >= FD_SETSIZE)
+    {
+        errno = EBADF;
+        return -1;
+    }
+    FD_SET(fd, &fds);
+    return select(fd+1, &fds, NULL, NULL, timeout);
+}
+
 static int
 _SFILE_load(SFILE *sf)
 {
     struct sfile *ssf = (struct sfile *)sf;
+    int count;
 
     if (ssf->count > 0)
         return 1;
-    
+
 #if defined(DDX)
     if (ssf->fd == -1)
+    {
+        errno = 0;
         return 0;
+    }
 
-    if (ssf->count == 0 && ssf->type == SFILE_FPTR && feof(ssf->file))
-	return 1;
+    if (ssf->type == SFILE_FPTR && ssf->file && feof(ssf->file))
+    {
+        errno = 0;
+        return 1;
+    }
 #endif
 
 #if defined(HANDLE_SOCKET)
     if (ssf->type == SFILE_SOCKET)
-	ssf->count = recv(ssf->socket, ssf->buffer, BUFSIZ, 0);
-    else 
-#endif
     {
-	ssf->count = read(ssf->fd, ssf->buffer, BUFSIZ);
-	ssf->buffer[ssf->count] = '\0';
+        count = recv(ssf->socket, ssf->buffer, BUFSIZ, 0);
+        if (count < 0)
+            _SFILE_socket_error();
     }
+    else
+#endif
+        count = read(ssf->fd, ssf->buffer, BUFSIZ);
 
     ssf->nextchar = ssf->buffer;
+    if (count < 0)
+    {
+        /* Never store a negative byte count or index the buffer with it. */
+        ssf->count = 0;
+        return -1;
+    }
 
-    if (ssf->count < 0)
-	return -1;
-     else if (ssf->count == 0 && ssf->type == SFILE_FPTR && feof(ssf->file))
-	 return 0;
-     else
-	 return 1;
+    ssf->count = count;
+    ssf->buffer[count] = '\0';
+    errno = 0;
+    /* EOF must be delivered to the parser just like available input. */
+    return 1;
 }
 
 int 
@@ -277,7 +338,7 @@ SFILECharReady(SFILE *sf)
 	int i = 1;
 	struct sfile *ssf = (struct sfile *)sf;
 
-	if (ssf->count) return 1;
+	if (ssf->count > 0) return 1;
 
 #if defined(DDX)
 	if (ssf->fd == -1) return 0;
@@ -349,16 +410,16 @@ SFILECharReady(SFILE *sf)
 	else
 #endif
 	{
-	    int fd = SFILEfileno(sf);
-	    struct timeval tv = {0, 0};  
-	    fd_set fds;
-	    FD_ZERO(&fds);
-	    FD_SET(fd, &fds);
-	    select(fd+1, &fds, NULL, NULL, &tv);
-	    i = FD_ISSET(fd, &fds);
-	    if (i)
-	        if (_SFILE_load(sf) <= 0)
-		    i = 0;
+            struct timeval tv = {0, 0};
+            int ready = _SFILE_wait(sf, &tv);
+            if (ready > 0)
+            {
+                int loaded = _SFILE_load(sf);
+                i = loaded > 0 ||
+                    (loaded < 0 && errno != EINTR && !_SFILE_retryable(errno));
+            }
+            else
+                i = ready < 0 && errno != EINTR && !_SFILE_retryable(errno);
 	}
 
 	return i;
@@ -367,19 +428,40 @@ SFILECharReady(SFILE *sf)
 int
 SFILEGetChar(SFILE *sf)
 {
-    int s;
     struct sfile *ssf = (struct sfile *)sf;
 
-    if (ssf->count == 0)
+    while (ssf->count == 0)
     {
-        _SFILE_load(sf);
-	if (ssf->count == 0)
-	    return EOF;
+        int loaded = _SFILE_load(sf);
+        if (loaded >= 0)
+        {
+            if (ssf->count == 0)
+                return EOF;
+            break;
+        }
+        if (errno == EINTR)
+            continue;
+        if (_SFILE_retryable(errno))
+        {
+            int ready;
+            /* The parser needs a complete token; do not return a fake EOF
+             * or spin if another executive process made the fd nonblocking. */
+            do
+                ready = _SFILE_wait(sf, NULL);
+            while (ready < 0 && errno == EINTR);
+            if (ready >= 0)
+                continue;
+        }
+        {
+            int error = errno;
+            DXWarning("Cannot read executive input: %s", strerror(error));
+            errno = error;
+            return EOF;
+        }
     }
-	    
-    ssf->count --;
-    s = (int)(*ssf->nextchar ++);
-    return s;
+
+    ssf->count--;
+    return (unsigned char)*ssf->nextchar++;
 }
 
 int

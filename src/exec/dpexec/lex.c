@@ -25,7 +25,7 @@
 #include "lex.h"
 #include "command.h"
 
-#define U(x) (x)
+#define U(x) ((unsigned char)(x))
 
 static CmdBuf *cmdHead = NULL, *cmdTail = NULL;
 static char *cmdPtr = NULL;
@@ -82,7 +82,7 @@ GetC(SFILE *yyin)
 {
     if (cmdPtr)
     {
-        int r = *cmdPtr++;
+        int r = (unsigned char)*cmdPtr++;
 
       if (*cmdPtr == '\0')
       {
@@ -279,7 +279,7 @@ void _dxf_ExLexInit ()
 void _dxf_ExLexError ()
 {
     int		i;
-    char	buffer[2048];
+    char	buffer[YYLMAX];
     char	*p;
  
     yyText[yycharno] = '\0';
@@ -512,14 +512,8 @@ int yylex(YYSTYPE *lvalp)
 	    case -1:	
 	    case 0:
 	    case 26: /* CTRL Z */
-                /* When running MP one of the other processors could have
-                 * put the socket for the UI in non-blocking mode.
-                 * The MP Parallel Master blocks in this code waiting for
-                 * input. If the socket was changed to non-blocking it would
-                 * return here. We want to continue and get another input.
-                 */
-                if(errno == EAGAIN)
-                    break;
+                /* SFILEGetChar handles transient read failures before
+                 * returning EOF; errno can contain an unrelated error. */
                 MYreturn(T_EOF);
          
 	    case '|':
@@ -577,8 +571,10 @@ int yylex(YYSTYPE *lvalp)
 		c = input();
 		if (c == '/')		/* comment to end-of-line */
 		{
-		    for (c = input(); c != '\n'; c = input())
+		    for (c = input(); c != '\n' && c != 0 && c != 26; c = input())
 			continue;
+		    if (c == 0 || c == 26)
+		        MYreturn(T_EOF);
 		    unput(c);
 		    break;
 		}
@@ -603,9 +599,21 @@ int yylex(YYSTYPE *lvalp)
 	    case '$':
 		if (yycharno == 1)
 		{
-		    for (i = 0, c = input (); c != '\n'; c = input ())
-			dbg[i++] = (char) c;
+		    int truncated = FALSE;
+		    for (i = 0, c = input (); c != '\n' && c != 0 && c != 26;
+		         c = input ())
+		    {
+		        if (i < (int)sizeof(dbg) - 1)
+		            dbg[i++] = (char) c;
+		        else
+		            truncated = TRUE;
+		    }
 		    unput (c);
+		    if (truncated)
+		    {
+		        DXWarning("Executive command is too long");
+		        MYreturn (LEX_ERROR);
+		    }
 		    dbg[i] = 0;
 		    _dxf_ExExecCommandStr (dbg);
 		    break;
@@ -630,8 +638,10 @@ int yylex(YYSTYPE *lvalp)
 		break;
 
 	    case '#':			/* comment to end-of-line */
-		for (c = input(); c != '\n'; c = input())
+		for (c = input(); c != '\n' && c != 0 && c != 26; c = input())
 		    continue;
+		if (c == 0 || c == 26)
+		    MYreturn(T_EOF);
 		unput(c);
 		break;
 
@@ -672,7 +682,7 @@ int yylex(YYSTYPE *lvalp)
  
 		unput(c);
 
-		for (c = input(); c != '"' && c != '\n'; c = input())
+		for (c = input(); c != '"' && c != '\n' && c != 0 && c != 26; c = input())
 		{
 		    if (hitlimit)
 			truncated = TRUE;
@@ -789,11 +799,9 @@ int yylex(YYSTYPE *lvalp)
 		if (truncated)
 		    DXWarning ("#4550", "string");
  
-		if (c == '\n')
+		if (c != '"')
 		{
-		    /*
-		    DXWarning ("#4560");
-		    */
+		    /* An unterminated string is a lexical error, including at EOF. */
 		    unput (c);
 		    MYreturn (LEX_ERROR);
 		}
