@@ -56,7 +56,7 @@ _dxfccinput(char *buffer)
 }
 
 int
-_dxfcclexerror()
+_dxfcclexerror(void)
 {
     return (_dxfccsptr - _dxfccsbuf);
 }

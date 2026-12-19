@@ -132,7 +132,7 @@ typedef union YYSTYPE {
 # define YYSTYPE_IS_TRIVIAL 1
 #endif
 
-
-
-
-
+/* Interface shared by the checked-in parser and lexer. */
+int _dxfcclex(YYSTYPE *lvalp);
+int _dxfcclexerror(void);
+int _dxfccerror(char *s);
