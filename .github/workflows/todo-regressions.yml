@@ -1,0 +1,49 @@
+name: TODO memory-safety regressions
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: todo-regressions-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sanitizers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cc: gcc
+            cxx: g++
+          - cc: clang
+            cxx: clang++
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+      CFLAGS: "-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie"
+      CXXFLAGS: "-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie"
+      ASAN_OPTIONS: "detect_leaks=1:halt_on_error=1"
+      UBSAN_OPTIONS: "halt_on_error=1:print_stacktrace=1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run independent regression probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tests=(tests/audit/test_todo_*.py)
+          if (( ${#tests[@]} == 0 )); then
+            echo "No TODO regression probes in this branch yet."
+            exit 0
+          fi
+          for test in "${tests[@]}"; do
+            echo "::group::$test"
+            timeout 120 python3 "$test"
+            echo "::endgroup::"
+          done
