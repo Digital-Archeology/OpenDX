@@ -178,8 +178,8 @@ type ## S_stat( type *dp, int size, struct stats *s, ICH inv) \
 							   \
 	thisval = (double)dp[i];			   \
 							   \
-	if(thisval > s->max) s->max = thisval;		   \
-	if(thisval < s->min) s->min = thisval;		   \
+	if(s->counts == 0 || thisval > s->max) s->max = thisval;		   \
+	if(s->counts == 0 || thisval < s->min) s->min = thisval;		   \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
@@ -209,8 +209,8 @@ type ## v2D_stat( type *dp, int size, struct stats *s, ICH inv) \
 							   \
 	thisval = (double)MAG2D(dp);			   \
 							   \
-	if(thisval > s->max) s->max = thisval;		   \
-	if(thisval < s->min) s->min = thisval;		   \
+	if(s->counts == 0 || thisval > s->max) s->max = thisval;		   \
+	if(s->counts == 0 || thisval < s->min) s->min = thisval;		   \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
@@ -239,8 +239,8 @@ type ## v3D_stat( type *dp, int size, struct stats *s, ICH inv) \
 							   \
 	thisval = (double)MAG3D(dp);			   \
 							   \
-	if(thisval > s->max) s->max = thisval;		   \
-	if(thisval < s->min) s->min = thisval;		   \
+	if(s->counts == 0 || thisval > s->max) s->max = thisval;		   \
+	if(s->counts == 0 || thisval < s->min) s->min = thisval;		   \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
@@ -272,8 +272,8 @@ type ## vND_stat( type *dp, int size, int rank, struct stats *s, ICH inv) \
 							   \
 	thisval = sqrt(thisval);			   \
 							   \
-	if(thisval > s->max) s->max = thisval;		   \
-	if(thisval < s->min) s->min = thisval;		   \
+	if(s->counts == 0 || thisval > s->max) s->max = thisval;		   \
+	if(s->counts == 0 || thisval < s->min) s->min = thisval;		   \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
@@ -303,8 +303,8 @@ type ## m2D_stat( type *dp, int size, struct stats *s, ICH inv) \
 							   \
 	thisval = (double)DET2D(dp);			   \
 							   \
-	if(thisval > s->max) s->max = thisval;		   \
-	if(thisval < s->min) s->min = thisval;		   \
+	if(s->counts == 0 || thisval > s->max) s->max = thisval;		   \
+	if(s->counts == 0 || thisval < s->min) s->min = thisval;		   \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
@@ -333,8 +333,8 @@ type ## m3D_stat( type *dp, int size, struct stats *s, ICH inv) \
 							   \
 	thisval = (double)DET3D(dp);			   \
 							   \
-	if(thisval > s->max) s->max = thisval;		   \
-	if(thisval < s->min) s->min = thisval;		   \
+	if(s->counts == 0 || thisval > s->max) s->max = thisval;		   \
+	if(s->counts == 0 || thisval < s->min) s->min = thisval;		   \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
@@ -363,8 +363,8 @@ type ## mND_stat( type *dp, int size, int rank, struct stats *s, ICH inv) \
 							   \
 	thisval = (double) type ## _det(dp, rank);	   \
 							   \
-	if(thisval > s->max) s->max = thisval;		   \
-	if(thisval < s->min) s->min = thisval;		   \
+	if(s->counts == 0 || thisval > s->max) s->max = thisval;		   \
+	if(s->counts == 0 || thisval < s->min) s->min = thisval;		   \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
@@ -395,8 +395,8 @@ type ## RS_stat( type *dp, type *inc, int size, struct stats *s, ICH inv) \
 							   \
 	thisval = startval + i*incval;			   \
 							   \
-	if(thisval > s->max) s->max = thisval;		   \
-	if(thisval < s->min) s->min = thisval;		   \
+	if(s->counts == 0 || thisval > s->max) s->max = thisval;		   \
+	if(s->counts == 0 || thisval < s->min) s->min = thisval;		   \
 							   \
 	s->sum += thisval;				   \
 	s->sumsq += ((double)thisval * thisval);	   \
@@ -1128,10 +1128,10 @@ AccumulateStats(Object o, char *compname, char *statname, Stats sp, int *iv,
 	    ap++;
 
 	if (ap->isvalid) {
-	    if (sp->min > ap->min)
+	    if (sp->counts == 0 || sp->min > ap->min)
 		sp->min = ap->min;
 	    
-	    if (sp->max < ap->max)
+	    if (sp->counts == 0 || sp->max < ap->max)
 		sp->max = ap->max;
 	    
 	    sp->sum += ap->sum;
