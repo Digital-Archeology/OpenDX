@@ -30,11 +30,11 @@ typedef struct
 static Error grid_point ();
 static Error grid_line ();
 static Error grid_rectangle ();
-static Error grid_crosshair ();
+static Error grid_crosshair(float *, float *, int *, int, Object *);
 static Error grid_ellipse ();
-static Error grid_brick ();
+static Error grid_brick(float *, float *, int *, int, Object *);
 static Error generate_crosshair_pos ();
-static Error generate_ellipse_pos ();
+static Error generate_ellipse_pos(float *, float *, float *, int *, int);
 static Error generate_crosshair_cons ();
 static Error generate_ellipse_cons ();
 static Error generate_field ();
@@ -400,11 +400,8 @@ static Error grid_rectangle (point, shape, density, dim, outo)
     return (OK);
 }
 
-static Error grid_crosshair (point, shape, density, dim, outo)
-    float		*point;
-    float		*shape;
-    int			*density;
-    Object		*outo;
+static Error grid_crosshair(float *point, float *shape, int *density,
+                             int dim, Object *outo)
 {
     int			count[3];
     float		origin[9];
@@ -656,11 +653,8 @@ static Error grid_ellipse (point, shape, density, dim, outo)
     return (OK);
 } 
 
-static Error grid_brick (point, shape, density, dim, outo)
-    float		*point;
-    float		*shape;
-    int			*density;
-    Object		*outo;
+static Error grid_brick(float *point, float *shape, int *density,
+                             int dim, Object *outo)
 {
     int			count[3];
     float		origin[3], zero_origin[3];
@@ -939,11 +933,8 @@ static Error generate_crosshair_pos (pos, point, count, origin, delta)
     return (OK);
 }
 
-static Error generate_ellipse_pos (pos, point, shape, count, dim)
-    float		*pos;
-    float		*point;
-    float		*shape;
-    int			*count;
+static Error generate_ellipse_pos(float *pos, float *point, float *shape,
+                                  int *count, int dim)
 {
     double		delta;
     int			i;
