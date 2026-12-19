@@ -54,6 +54,8 @@
 
 
 #include <stdio.h>
+#include <limits.h>
+#include <math.h>
 #include <fcntl.h>
 #include <string.h>
 #include <dx/dx.h>
@@ -185,6 +187,11 @@ static Error write_im(RWImageArgs *iargs) {
     * Maybe some other scenario will prevail.
     */
 
+    if (!iargs->extension || !*iargs->extension)
+        DXErrorReturn(ERROR_BAD_PARAMETER, "missing ImageMagick output extension");
+    if (!(iargs->gamma > 0.0) || !isfinite(iargs->gamma))
+        DXErrorReturn(ERROR_BAD_PARAMETER, "invalid image gamma");
+
     /* Only appending to miff files with extension .miff or type MIFF ignore this for others */
     
     if(strcmp(iargs->extension, "miff") == 0) {
@@ -270,6 +277,16 @@ static Error write_im(RWImageArgs *iargs) {
         DXQueryGridConnections(array,&ndim,dim);
         nx=dim[1];
         ny=dim[0];
+        if (nx <= 0 || ny <= 0 || nx > INT_MAX / pixelsize / ny ||
+            (iargs->reduction > 0 &&
+             ((double)iargs->reduction / 100.0 * nx > INT_MAX ||
+              (double)iargs->reduction / 100.0 * ny > INT_MAX ||
+              (double)iargs->reduction / 100.0 * nx < 1 ||
+              (double)iargs->reduction / 100.0 * ny < 1))) {
+            DestroyImageInfo(new_frame_info);
+            DestroyImageInfo(image_info);
+            DXErrorReturn(ERROR_BAD_PARAMETER, "invalid or oversized image dimensions");
+        }
         copycolors = (void*) DXAllocate(nx*ny*pixelsize);
         if(!copycolors) {
             DestroyImageInfo(new_frame_info);
@@ -297,8 +314,8 @@ static Error write_im(RWImageArgs *iargs) {
 	image->compression = ctype;
 	new_frame_info->compression = ctype;
 	{
-		char gam[7];
-		sprintf(gam, "%2.4f", iargs->gamma);
+		char gam[64];
+		snprintf(gam, sizeof(gam), "%g", iargs->gamma);
 		GammaImage(image, gam);
 	}
 	
@@ -419,6 +436,15 @@ static Error write_im(RWImageArgs *iargs) {
         DXQueryGridConnections(array,&ndim,dim);
         nx=dim[1];
         ny=dim[0];
+        if (nx <= 0 || ny <= 0 || nx > INT_MAX / pixelsize / ny ||
+            (iargs->reduction > 0 &&
+             ((double)iargs->reduction / 100.0 * nx > INT_MAX ||
+              (double)iargs->reduction / 100.0 * ny > INT_MAX ||
+              (double)iargs->reduction / 100.0 * nx < 1 ||
+              (double)iargs->reduction / 100.0 * ny < 1))) {
+            DestroyImageInfo(image_info);
+            DXErrorReturn(ERROR_BAD_PARAMETER, "invalid or oversized image dimensions");
+        }
         copycolors = (void*) DXAllocate(nx*ny*pixelsize);
         if(!copycolors) {
             DestroyImageInfo(image_info);
@@ -451,8 +477,8 @@ static Error write_im(RWImageArgs *iargs) {
         }
 
 		{
-			char gam[7];
-			sprintf(gam, "%2.4f", iargs->gamma);
+			char gam[64];
+			snprintf(gam, sizeof(gam), "%g", iargs->gamma);
 			GammaImage(image, gam);
 		}
 		

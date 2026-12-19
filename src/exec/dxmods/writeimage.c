@@ -92,7 +92,7 @@ m_WriteImage ( Object *in, Object *out )
     char   *exclamation=NULL, *filename, *format, basename[MAX_IMAGE_NAMELEN];
     int    deleteable = 0;
     int    transposed;
-    RWImageArgs iargs;
+    RWImageArgs iargs = {0};
     ImageWriteFunction f;	/* Function to write the image to disk */
     ImageInfo *imginfo;
     int r;
@@ -199,7 +199,7 @@ m_WriteImage ( Object *in, Object *out )
                   "cannot support a disk array 'name' on this architecture" );
 #endif
 #endif
-	if (strlen(filename) > MAX_IMAGE_NAMELEN)
+	if (strlen(filename) >= MAX_IMAGE_NAMELEN)
 	    DXErrorGoto(ERROR_DATA_INVALID, "output file name length too large.");
     	strcpy(basename,filename);
     } else {
