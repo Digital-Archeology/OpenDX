@@ -388,10 +388,10 @@ m_Colormap(Object *in,Field *out)
    /* if colormap exists and has changed send control points and 
     * data points in long message */
    if (longmessage)   
-      DXUIMessage(id,begin);
+      DXUIMessage(id,"%s",begin);
 
    if (strcmp(ei.msgbuf,""))
-      DXUIMessage(id,ei.msgbuf);
+      DXUIMessage(id,"%s",ei.msgbuf);
 
    if (iprint[5]==1 && strlen(label)>0){
       if (ei.msgbuf) DXFree((Pointer)ei.msgbuf);
@@ -403,7 +403,7 @@ m_Colormap(Object *in,Field *out)
          return ERROR;
       ei.mp = ei.msgbuf;
       sprintf(ei.mp, "title=%s",label);
-      DXUIMessage(id,ei.msgbuf);
+      DXUIMessage(id,"%s",ei.msgbuf);
    }
 
    if (changecmap > 0 || changeomap > 0){
@@ -434,7 +434,7 @@ m_Colormap(Object *in,Field *out)
    }
 
    if (longmessage)
-      DXUIMessage(id,end);
+      DXUIMessage(id,"%s",end);
 
    out[0] = (Field)rgb_output;
    out[1] = (Field)op_output;
@@ -1167,9 +1167,9 @@ Error print_map(Field f,char *component,char *name, char *id)
       if (!ei.msgbuf)
 	 return ERROR;
       ei.mp = ei.msgbuf;
-      sprintf(ei.mp,name);  while(*ei.mp) ei.mp++;
+      sprintf(ei.mp,"%s",name);  while(*ei.mp) ei.mp++;
       sprintf(ei.mp, "NULL");
-      DXUIMessage(id,ei.msgbuf);
+      DXUIMessage(id,"%s",ei.msgbuf);
       DXFree(ei.msgbuf);
       return OK;
    }
@@ -1186,7 +1186,7 @@ Error print_map(Field f,char *component,char *name, char *id)
    ei.mp = ei.msgbuf;
    shape[0]=2;
    strcpy(ei.mp,"");
-   sprintf(ei.mp,name); while(*ei.mp) ei.mp++;
+   sprintf(ei.mp,"%s",name); while(*ei.mp) ei.mp++;
    if (num==1){
       sprintf(ei.mp,"{"); ei.mp++;
    }
@@ -1200,7 +1200,7 @@ Error print_map(Field f,char *component,char *name, char *id)
       DXSetError(ERROR_DATA_INVALID,"#10920");
       goto error;
    }
-   DXUIMessage(id,ei.msgbuf);
+   DXUIMessage(id,"%s",ei.msgbuf);
    DXFree(ei.msgbuf);
    
    return OK;
