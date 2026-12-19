@@ -57,7 +57,8 @@ am__strip_dir = `echo $$p | sed -e 's|^.*/||'`;
 am__installdirs = "$(DESTDIR)$(dxlibdir)"
 dxlibLTLIBRARIES_INSTALL = $(INSTALL)
 LTLIBRARIES = $(dxlib_LTLIBRARIES)
-libDXL_la_LIBADD =
+libDXL_la_LIBADD = $(top_builddir)/src/exec/libdx/libLIBDX.la $(top_builddir)/src/exec/libdx/libDXlite.la $(top_builddir)/src/exec/libDXcallm.la
+libDXL_la_DEPENDENCIES = $(libDXL_la_LIBADD)
 am_libDXL_la_OBJECTS = close.lo conn.lo connect.lo dict.lo execute.lo \
 	exit.lo handlers.lo load.lo os2.lo open.lo query.lo save.lo \
 	send.lo sequencer.lo socket.lo value.lo windows.lo x11.lo \
