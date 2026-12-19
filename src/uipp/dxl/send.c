@@ -12,6 +12,7 @@
 
 #include <stdio.h>
 #include <ctype.h>
+#include <limits.h>
 
 #if defined(HAVE_SYS_TYPES_H)
 #include <sys/types.h>
@@ -124,6 +125,10 @@ DXLNewEvent(int serialId, DXLPacketTypeEnum ptype, const char *msg)
             event->contents = malloc(msgsize*sizeof(char));
         else
             event->contents = event->buffer;
+        if (!event->contents) {
+            free(event);
+            return NULL;
+        }
         strcpy(event->contents,msg);
     } else {
         event->contents = event->buffer;
@@ -201,14 +206,19 @@ static FILE *dbg = NULL;
 int     /* packet id that was sent, -1 on error */
 DXLSendPacket(DXLConnection *conn, DXLPacketTypeEnum ptype, const char *string)
 {
-    int l = STRLEN(string);
-    char *buffer = malloc(l + 50);
+    size_t size = STRLEN(string);
+    int l;
+    char *buffer;
     int packetId, sts     = 0;
     int written = 0;
 
-    if (!conn || conn->fd < 0 || (ptype > _DXLNumPackets) || (ptype <= 0))
-        return ERROR;
-
+    if (!conn || conn->fd < 0 || ptype >= _DXLNumPackets ||
+        ptype <= 0 || size > INT_MAX - 50 || conn->id == INT_MAX)
+        return -1;
+    l = (int)size;
+    buffer = malloc(size + 50);
+    if (!buffer)
+        return -1;
     packetId = conn->id++;
 
 
@@ -238,7 +248,7 @@ DXLSendPacket(DXLConnection *conn, DXLPacketTypeEnum ptype, const char *string)
 #endif
 
     do {
-        if (_dxl_ReadFromSocket(conn) < 0)
+        if (!_dxl_ReadFromSocket(conn))
         {
             sts = -1;
             break;
@@ -246,13 +256,15 @@ DXLSendPacket(DXLConnection *conn, DXLPacketTypeEnum ptype, const char *string)
         if ((sts == 0) &&  conn->debugMessaging)
             fprintf(stderr, "Sending -> %s\n",buffer);
         sts = write(conn->fd, buffer + written, l);
-        l -= sts;
-        written += sts;
+        if (sts > 0) {
+            l -= sts;
+            written += sts;
+        }
     }
     while (sts > 0 && l > 0);
 
     free(buffer);
-    if (sts < 0) {
+    if (l != 0) {
         _dxl_InvalidateSocket(conn);
 	packetId = -1;
 	goto done;
@@ -770,155 +782,134 @@ error:
 static int lock_me = 0;
 #endif
 
+/* Parse decimal fields without sscanf's unchecked conversion or scanset.
+ * Return 0 for a fragment, -1 for a malformed field, and 1 on success. */
+#define DXL_MAX_PAYLOAD (64 * 1024 * 1024)
+static int packet_number(const char **cursor, const char *end, int *value)
+{
+    const char *p = *cursor;
+    int n = 0, digits = 0;
+    while (p < end && *p != '|') {
+        if (*p < '0' || *p > '9' || n > (INT_MAX - (*p - '0')) / 10)
+            return -1;
+        n = n * 10 + (*p++ - '0');
+        ++digits;
+    }
+    if (p == end)
+        return 0;
+    if (!digits)
+        return -1;
+    *cursor = p + 1;
+    *value = n;
+    return 1;
+}
+
+static int packet_header(const char *start, size_t length, int *id,
+                         char type[8], int *size, size_t *header)
+{
+    const char *end = start + length, *p = start, *tag;
+    int result;
+    if (p == end)
+        return 0;
+    if (*p++ != '|')
+        return -1;
+    result = packet_number(&p, end, id);
+    if (result != 1)
+        return result;
+    tag = p;
+    while (p < end && *p != '|') {
+        if (p - tag == 7)
+            return -1;
+        ++p;
+    }
+    if (p == end)
+        return 0;
+    if (p == tag)
+        return -1;
+    memcpy(type, tag, p - tag);
+    type[p - tag] = 0;
+    ++p;
+    result = packet_number(&p, end, size);
+    if (result != 1)
+        return result;
+    if (*size > DXL_MAX_PAYLOAD)
+        return -1;
+    *header = p - start;
+    return 1;
+}
+
 static int
 _dxl_ReadFromSocket(DXLConnection *conn)
 {
-    int    id, typei;
-    char   type[8];
-    int    nbytes;
-    
-    char   *start;
-    int    nRemaining;
-
-    char   *buffer;
-    char   *msgbuf;
-    int    bufSize = 4096;
-    int    mbufSize = 4096;
-
+    char chunk[1024];
     if (conn->fd < 0)
-	return 0;
-
-    buffer = (char*) malloc(bufSize);
-    msgbuf = (char*) malloc(mbufSize);
+        return 0;
 
     while (_dxl_IsReadable(conn)) {
-	int nread;
-
-	nRemaining = conn->nLeftOver;
-
-	while( nRemaining+1025 > bufSize ){
-	   char* tmp = buffer;
-	   bufSize *= 2;
-	   buffer = (char*) malloc( bufSize );
-	   free(tmp);
-	}
-
-        if (nRemaining) {
-	    memcpy (buffer, conn->leftOver, nRemaining);
-            nread = read(conn->fd, buffer+nRemaining, 1024);
-        } else {
-            nread = read(conn->fd, buffer, 1024);
+        int nread, id, nbytes, typei, status;
+        size_t total, offset = 0, header, used, remaining;
+        char type[8], *buffer;
+        DXLEvent *event;
+        nread = read(conn->fd, chunk, sizeof(chunk));
+        if (nread < 0 && errno == EINTR)
+            continue;
+        if (nread <= 0 || conn->nLeftOver < 0 ||
+            conn->nLeftOver > DXL_MAX_PAYLOAD + 64)
+            goto error;
+        total = (size_t)conn->nLeftOver + nread;
+        if ((size_t)conn->allocdLeftOver < total + 1) {
+            size_t capacity = total + 1;
+            if (capacity < (size_t)DXL_MAX_PAYLOAD + 2048 &&
+                capacity < (size_t)conn->allocdLeftOver * 2)
+                capacity = (size_t)conn->allocdLeftOver * 2;
+            buffer = realloc(conn->leftOver, capacity);
+            if (!buffer)
+                goto error;
+            conn->leftOver = buffer;
+            conn->allocdLeftOver = (int)capacity;
         }
-	if (nread <= 0)
-	    goto error;
-	nRemaining+= nread;
-	buffer[nRemaining] = '\0';
-
-        start = buffer;
-	/*
-	 * We used to check done here, but now we'll just keep reading
-	 * from start until there isn't anything left to read.
-	 */
-        while (1) {
-            int len, items;
-	    DXLEvent *event;
-	    
-	    int msgbytes_in_buffer;
-	    int bytes_used;
-	    short message_completed;
-
-	    /* 
-	     * sscanf() leaves 'len' unset if the last '|' was not seen 
-	     */
-	    len = -1;
-	    items = sscanf(start, "|%d|%[^|]|%d|%n", &id, type, &nbytes, &len);
-	    /*
-	     * Perform 2 checks to see if we have enough bytes in the buffer
-	     * to form a complete message.  First check to see if the sscanf
-	     * completed.  Then check to see if the number of bytes resulting
-	     * completes a message.  In order to complete a message it has
-	     * to get the trailing |\n.
-	     */
-            if ((items != 3) || (len == -1)) {
-		message_completed = 0;
-            } else {
-		msgbytes_in_buffer = nRemaining - len;
-		if ((nbytes+2) > msgbytes_in_buffer) {
-		    message_completed = 0;
-		} else {
-		    message_completed = 1;
-		}
-	    } 
-	    if (!message_completed) {
-		if (nRemaining >= conn->allocdLeftOver) {
-		    free(conn->leftOver);
-		    /* malloc 1.5 times nRemaining rounded to the nearest 16 */
-		    conn->allocdLeftOver = 16 + ((nRemaining + (nRemaining>>1)) & (~15));
-		    conn->leftOver = malloc(conn->allocdLeftOver);
-		    if (!conn->leftOver) 
-			goto error;
-		}
-
-
-		strncpy(conn->leftOver, start, nRemaining);
-		conn->nLeftOver = nRemaining;
-		break;
-	    }
-
-	    for (typei = 1; typei < _DXLNumPackets; typei++)
-		if (! strcmp(type, _DXLPacketTypes[typei]))
-		    break;
-
-	    if (typei == _DXLNumPackets) {
-		fprintf (stderr, "%s[%d] packet error\n", __FILE__,__LINE__);
-		goto error;
-	    }
-
-	    bytes_used = (len + nbytes + 2);   /* 2 = "|\n" */
-
-	    while( nbytes+2 > mbufSize ){
-	       char* tmp = msgbuf;
-	       mbufSize *= 2;
-	       msgbuf = (char*) malloc( mbufSize );
-	       free(tmp);
-	    }
-
-	    strncpy(msgbuf, start+len, nbytes + 2);
-	    if (bytes_used > nRemaining)
-		goto error;
-
-	    if (msgbuf[nbytes] != '|') {
-		fprintf (stderr, "%s[%d]packet error\n", __FILE__,__LINE__);
-		goto error;
-	    }
-
-	    nRemaining -= bytes_used;
-	    start += bytes_used;
-
-	    msgbuf[nbytes] = '\0';
-
-	    event = DXLNewEvent(id, (DXLPacketTypeEnum) typei,msgbuf);
-	    if (!event)
-		goto error;
-	    if (conn->debugMessaging) {
-		fprintf(stderr, "Recving <- ");
-		PrintEvent(event);
-	    }
-	    AppendEvent(conn,event);
+        buffer = conn->leftOver;
+        memcpy(buffer + conn->nLeftOver, chunk, nread);
+        while (offset < total) {
+            remaining = total - offset;
+            status = packet_header(buffer + offset, remaining, &id, type,
+                                   &nbytes, &header);
+            if (status < 0)
+                goto error;
+            if (status == 0) {
+                if (remaining > 64)
+                    goto error;
+                break;
+            }
+            for (typei = 1; typei < _DXLNumPackets; ++typei)
+                if (!strcmp(type, _DXLPacketTypes[typei]))
+                    break;
+            if (typei == _DXLNumPackets)
+                goto error;
+            if ((size_t)nbytes + 2 > remaining - header)
+                break;
+            used = header + (size_t)nbytes + 2;
+            if (buffer[offset + used - 2] != '|' ||
+                buffer[offset + used - 1] != '\n' ||
+                memchr(buffer + offset + header, 0, nbytes))
+                goto error;
+            buffer[offset + used - 2] = 0;
+            event = DXLNewEvent(id, (DXLPacketTypeEnum)typei,
+                                buffer + offset + header);
+            if (!event)
+                goto error;
+            if (conn->debugMessaging)
+                PrintEvent(event);
+            AppendEvent(conn, event);
+            offset += used;
         }
+        conn->nLeftOver = (int)(total - offset);
+        memmove(buffer, buffer + offset, conn->nLeftOver);
     }
-
-    free(buffer);
-    free(msgbuf);
-
-    return 1;
+    return conn->fd >= 0;
 
 error:
-
-    free(buffer);
-    free(msgbuf);
-
-   _dxl_InvalidateSocket(conn);
+    _dxl_InvalidateSocket(conn);
     return 0;
 }
 
