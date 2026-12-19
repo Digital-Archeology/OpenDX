@@ -137,8 +137,10 @@ _CopyGroup(Group new, Group old, enum _dxd_copy copy)
 	    if (!val)
 		return NULL;
 	}
-	if (! DXSetMember(new, name, val))
-	    return NULL;
+	if (! DXSetMember(new, name, val)) {
+            if (copy != COPY_HEADER) DXDelete(val);
+            return NULL;
+        }
     }
     return new;
 }
@@ -208,10 +210,11 @@ _dxfGroup_SetMember(Group g, char *name, Object value)
 	/* re-alloc if necessary */
 	if (nmembers >= g->alloc) {
 	    m = (struct member *) DXReAllocate((Pointer)g->members,
-		(g->alloc=g->alloc*2+1) * sizeof(struct member));
+		(g->alloc*2+1) * sizeof(struct member));
 	    if (!m)
 		goto error;
 	    g->members = m;
+	    g->alloc = g->alloc*2+1;
 	}
 	m = g->members + nmembers;
 	g->nmembers = ++nmembers;
@@ -323,10 +326,11 @@ _dxf_SetEnumeratedMember(Group g, int i, double position, Object value)
     if (i == nmembers) {
 	if (nmembers >= g->alloc) {
 	    struct member *m = (struct member *)DXReAllocate((Pointer)g->members,
-		(g->alloc=g->alloc*2+1) * sizeof(struct member));
+		(g->alloc*2+1) * sizeof(struct member));
 	    if (!m)
 		goto error;
 	    g->members = m;
+	    g->alloc = g->alloc*2+1;
 	}
 	g->nmembers = ++nmembers;
 	g->members[i].name = NULL;
