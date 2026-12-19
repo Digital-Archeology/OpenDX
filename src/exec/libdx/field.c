@@ -374,8 +374,11 @@ _dxfField_Copy(Field old, enum _dxd_copy copy)
     if (!new)
 	return NULL;
 
-    /* XXX - check return code and delete - but clean up _CopyField first! */
-    return (Object) _CopyField(new, old, copy);
+    if (!_CopyField(new, old, copy)) {
+        DXDelete((Object)new);
+        return NULL;
+    }
+    return (Object)new;
 }
 
 
@@ -402,17 +405,18 @@ _CopyField(Field new, Field old, enum _dxd_copy copy)
 	new->comp_alloc = n;
     }
     new->components = nc;
-    new->ncomponents = n;
+    new->ncomponents = 0;
 
     /* fill in components */
     for (i=0, oc=old->components; i<n; i++, oc++, nc++) {
 	nc->name = oc->name;
 	if (copy==COPY_DATA) {
 	    nc->value = DXCopy(oc->value, copy);
-	    if (nc->value==NULL) /* XXX - cleanup! */
+	    if (nc->value==NULL)
 		return NULL;
 	} else
 	    nc->value = DXReference(oc->value);
+        ++new->ncomponents;
     }	
 
     return new;
