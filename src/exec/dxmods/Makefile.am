@@ -9,7 +9,7 @@ SUFFIXES = .c .y .c .s .h .o
 BUILT_SOURCES = user.c usercm.c
 EXTRA_DIST = local.mk
 
-DISTCLEANFILES = dx.mdf dxcm.mdf user.c usercm.c tmp.c
+DISTCLEANFILES = dx.mdf dxcm.mdf user.c usercm.c tmp.c tmp-dx.c tmp-dxcm.c tmp.mdf stripl.sed
 
 dxmdf_DATA = dx.mdf
 
