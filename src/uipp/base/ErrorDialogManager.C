@@ -74,7 +74,7 @@ ModalErrorMessage(Widget parent, const char *fmt, ...)
 
         va_start(ap, fmt);
 
-        vsprintf(buffer,(char*)fmt,ap);
+        vsnprintf(buffer, sizeof(buffer), fmt, ap);
 
         theErrorDialogManager->modalPost(parent, buffer);
 
@@ -93,7 +93,7 @@ ErrorMessage(const char *fmt, ...)
 
 	va_start(ap, fmt);
 
-	vsprintf(buffer,(char*)fmt,ap);	
+	vsnprintf(buffer, sizeof(buffer), fmt, ap);
 
 	theErrorDialogManager->post(theApplication->getRootWidget(),buffer);
 
