@@ -42,7 +42,8 @@ static Object omitnumberedstring(Object o, Object numbers);
 
 static int int_compare(const void *a, const void *b)
 {
-    return (*(int *)a - *(int *)b);
+    int lhs = *(const int *)a, rhs = *(const int *)b;
+    return (lhs > rhs) - (lhs < rhs);
 }
 static int str_compare(const void *a, const void *b)
 {
@@ -837,7 +838,7 @@ omitnumberedseries(Series s, Object numbers)
 
     /* look for illegal values */
     for (i=0; i<count; i++) {
-	if (memberlist[i] >= members) {
+	if (memberlist[i] < 0 || memberlist[i] >= members) {
 	    if (members == 1) {
 		DXSetError(ERROR_BAD_PARAMETER, 
 			"'%s' must be 0 since the series has only one member",
@@ -1113,7 +1114,7 @@ omitnumberedgroup(Group g, Object numbers)
 
     /* look for illegal values */
     for (i=0; i<count; i++) {
-	if (memberlist[i] >= members) {
+	if (memberlist[i] < 0 || memberlist[i] >= members) {
 	    if (members == 1) {
 		DXSetError(ERROR_BAD_PARAMETER, 
 			"'%s' must be 0 since the series has only one member",
@@ -1265,7 +1266,7 @@ omitnumberedlist(Array a, Object numbers)
     
     /* look for illegal values */
     for (i=0; i<count; i++) {
-	if (memberlist[i] >= items) {
+	if (memberlist[i] < 0 || memberlist[i] >= items) {
 	    if (items == 1) {
 		DXSetError(ERROR_BAD_PARAMETER, 
 			"'%s' must be 0 since the series has only one member",
