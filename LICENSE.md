@@ -2,12 +2,12 @@ This repository contains two licensing regimes:
 
 1. The original Open Visualization Data Explorer (OpenDX) source code is
    licensed under the IBM Public License - OpenDX Version 1.0
-   (see LICENSE-IBM.txt).
+   (see LICENSE).
 
 2. All new contributions by the Digital Archaeology Project team
    (including build scripts, modernization layers, documentation, and
    any newly authored source files) are licensed under the MIT License
-   (see LICENSE-MIT.txt), unless explicitly stated otherwise.
+   (see LICENSE-MIT.txt (not yet supplied in this repository)), unless explicitly stated otherwise.
 
 When in doubt: assume legacy code is IBM-licensed, and modernization code is MIT.
 
@@ -18,7 +18,7 @@ To remove any ambiguity regarding licensing within this repository:
   1. Legacy Code (IBM OpenDX)
 
 * Scope: All files, directories, and components that originate from IBM’s release of Open Visualization Data Explorer (OpenDX).
-* License: IBM Public License – OpenDX Version 1.0 (LICENSE-IBM.txt).
+* License: IBM Public License – OpenDX Version 1.0 (LICENSE).
 * Obligations:
 
   * Must retain IBM’s copyright notice.
@@ -28,7 +28,7 @@ To remove any ambiguity regarding licensing within this repository:
  2. Modern Contributions (Digital Archaeology Project)
 
 * Scope: Any new source code, scripts, documentation, or other materials authored by the Digital Archaeology team or subsequent contributors, unless explicitly marked otherwise.
-* License: MIT License (LICENSE-MIT.txt).
+* License: MIT License (LICENSE-MIT.txt (not yet supplied in this repository)).
 * Obligations:
 
   * Must retain the MIT license text and attribution notices in derivative works.
