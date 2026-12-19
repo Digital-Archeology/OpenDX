@@ -13,7 +13,11 @@
 #include <float.h>
 
 #if defined(HAVE_TYPES_H)
+#if defined(__linux__)
+#include <linux/types.h>
+#else
 #include <types.h>
+#endif
 #endif
 
 #if defined(HAVE_SYS_TYPES_H)

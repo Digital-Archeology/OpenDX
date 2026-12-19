@@ -10,6 +10,10 @@
 #ifndef _DEFINES_H_
 #define _DEFINES_H_
 
+#ifndef XK_XKB_KEYS
+#define XK_XKB_KEYS
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -72,7 +76,11 @@
 #endif
 
 #if defined(HAVE_TYPES_H)
+#if defined(__linux__)
+#include <linux/types.h>
+#else
 #include <types.h>
+#endif
 #endif
 
 #if defined(HAVE_PROCESS_H)

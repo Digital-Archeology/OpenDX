@@ -77,6 +77,7 @@
 #endif
 
 #include <string.h>
+#include <errno.h>
 #include <dx/dx.h>
 #include "../dpexec/dxmain.h"
 
@@ -332,7 +333,6 @@ _dxfsetmem(ulong limit)
     ulong totalsize = 0;
     Pointer tbase, tend;
     int tcount;
-    extern int errno;
     char *cp;
 
     /* decide on shared mem or the data segment */
