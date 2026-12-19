@@ -11,6 +11,7 @@
 
 
 #include <string.h>
+#include <ctype.h>
 #if defined(HAVE_MALLOC_H)
 #include <malloc.h>
 #endif
@@ -49,35 +50,53 @@ static void DictDeleteHandlerData(void *data)
 }
 
 
-/*
- * The message comming across is in the format
- *  "DXLOutput VALUE <name> <value>"
- * FIXME: what about values that are longer than a single message buffer.
- */
-static char *link_value_token = "LINK:  DXLOutput VALUE"; 	
+/* Values are borrowed from the packet for the duration of the callback. */
+static char *link_value_token = "LINK:  DXLOutput VALUE";
 
-
-static void 
+static void
 SystemValueHandler(DXLConnection *conn, const char *msg, void *data)
 {
-    HandlerData *hd = NULL;
-    char format[1024];
-    char varname[1024];
-    int count; 
-    
-    /* Parse varname from msg which contains varname" */
-    sprintf(format,"%s %%s %%n",link_value_token);
-    if (sscanf(msg,format,varname,&count) == 1) 
-	hd = (HandlerData*)DictFind(conn->valueHandlerDict, varname);
+    const char *prefix = link_value_token, *start;
+    char *varname, *value;
+    size_t len;
+    HandlerData *hd;
 
-    if (hd) {
-	/* Extract value from the message 
-	 */
-	char value[8192];
-	strcpy(value, msg + count);
-	(hd->handler)(conn,varname,(const char *)value,(void*)hd->data);
+    if (!msg || !conn->valueHandlerDict)
+        return;
+    /* Preserve the original scanf whitespace matching in the prefix. */
+    while (*prefix) {
+        if (isspace((unsigned char)*prefix)) {
+            while (isspace((unsigned char)*prefix)) ++prefix;
+            while (isspace((unsigned char)*msg)) ++msg;
+        } else if (*prefix++ != *msg++) {
+            return;
+        }
     }
-
+    if (!isspace((unsigned char)*msg))
+        return;
+    while (isspace((unsigned char)*msg)) ++msg;
+    start = msg;
+    while (*msg && !isspace((unsigned char)*msg)) ++msg;
+    len = msg - start;
+    if (!len)
+        return;
+    varname = (char *)MALLOC(len + 1);
+    if (!varname)
+        return;
+    memcpy(varname, start, len);
+    varname[len] = '\0';
+    while (isspace((unsigned char)*msg)) ++msg;
+    hd = (HandlerData*)DictFind(conn->valueHandlerDict, varname);
+    if (hd) {
+        /* Callbacks historically receive a private value buffer. */
+        value = (char *)MALLOC(strlen(msg) + 1);
+        if (value) {
+            strcpy(value, msg);
+            (hd->handler)(conn, varname, value, (void*)hd->data);
+            FREE(value);
+        }
+    }
+    FREE(varname);
 }
 
 static DXLError InitializeValueHandler(DXLConnection *conn)
@@ -94,8 +113,11 @@ static DXLError InitializeValueHandler(DXLConnection *conn)
 	ptype = PACK_INFO;
 
     if (!_dxl_SetSystemHandlerString(conn, ptype, link_value_token, 
-					SystemValueHandler, NULL))  
-	return ERROR;
+					SystemValueHandler, NULL)) {
+        DeleteDictionary(conn->valueHandlerDict);
+        conn->valueHandlerDict = NULL;
+        return ERROR;
+    }
 
     return OK;
 }
