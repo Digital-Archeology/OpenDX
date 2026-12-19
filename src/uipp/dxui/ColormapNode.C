@@ -1144,7 +1144,7 @@ boolean ColormapNode::cmAccessFile(const char *cmapfile,
 	delete map;
 
     } else {    // Saving
-        char  *file, *tmpfile = UniqueFilename(cmname);
+        char  *file, *tmpfile = NULL;
 #if HAS_RENAME
         tmpfile = UniqueFilename(cmname);
 #else

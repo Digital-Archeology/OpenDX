@@ -112,33 +112,9 @@ int _dxf_StartWebBrowserWithURL(char *URL) {
     }
     return 0;
 #elif defined(intelnt) || defined(WIN32)
-    #define MAXPATH 4096
-    if(webApp) {
-        FILE *f;
-        char CmdLine[MAXPATH];
-        char fname[MAXPATH];
-        char *p;
-
-        GetTempPath(MAXPATH, fname);
-        if (p = strrchr(fname, '\\'))
-            *p = 0;
-        sprintf(fname, "%s%s.%s", fname, tmpnam(NULL), ".htm");
-        f = fopen(fname,"wb");
-
-        if (f == NULL)
-            return 0;
-        fwrite((char *)"tempfile",1,8,f);
-        fclose(f);
-
-        HINSTANCE hinst = FindExecutable(fname, NULL, CmdLine);
-        if ((int)hinst > 32) {
-            strcat(CmdLine, " ");
-            strcat(CmdLine, URL);
-            ExecuteCommand(CmdLine, SW_SHOWNORMAL);
-            //	    ShellExecute(NULL, "open", CmdLine, URL, NULL, SW_SHOWNORMAL);
-        }
-        unlink(fname);
-        return hinst > (HINSTANCE)32;
+    if (webApp && URL) {
+        HINSTANCE result = ShellExecuteA(NULL, "open", URL, NULL, NULL, SW_SHOWNORMAL);
+        return (INT_PTR)result > 32;
     }
     return 0;
 #else

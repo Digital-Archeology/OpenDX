@@ -8,6 +8,12 @@
 
 #include <dxconfig.h>
 #include <defines.h>
+#include <fcntl.h>
+#include <stdlib.h>
+#if defined(intelnt) || defined(WIN32)
+#include <io.h>
+#include <sys/stat.h>
+#endif
 
 
 #if defined(HAVE_SYS_ERRNO_H)
@@ -126,9 +132,24 @@ char *UniqueFilename(const char *filename)
 	unique = DuplicateString("tmpXXXXXX");
     }
 
-    if (!mktemp(unique)) {
-	delete[] unique;	
-	unique = NULL;
+    /* Reserve the name atomically. Callers own and must remove the file. */
+#if defined(intelnt) || defined(WIN32)
+    int fd = -1;
+    if (_mktemp(unique))
+        fd = _open(unique, _O_CREAT | _O_EXCL | _O_RDWR | _O_BINARY,
+                   _S_IREAD | _S_IWRITE);
+#else
+    int fd = mkstemp(unique);
+#endif
+    if (fd < 0) {
+        delete[] unique;
+        unique = NULL;
+    } else {
+#if defined(intelnt) || defined(WIN32)
+        _close(fd);
+#else
+        close(fd);
+#endif
     }
 
     return unique;
