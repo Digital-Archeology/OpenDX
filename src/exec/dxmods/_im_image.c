@@ -218,9 +218,9 @@ static Error write_im(RWImageArgs *iargs) {
 
 
     if(miff_exists_flag) {
-        FILE *existFile, *newFrameFile;
-        char *buf;
-        int noir;
+        FILE *existFile = NULL, *newFrameFile = NULL;
+        char *buf = NULL;
+        size_t noir;
 
 	new_frame_info=CloneImageInfo((ImageInfo *) NULL);
 
@@ -327,11 +327,11 @@ static Error write_im(RWImageArgs *iargs) {
 		 	int width = (int)(iargs->reduction/100.0 * nx);
 		 	int height = (int)(iargs->reduction/100.0 * ny);
 		 	resize_image = ResizeImage(image, width, height, LanczosFilter, 1.0, &_dxd_exception_info);
-			if (!image) {
-            	DestroyImageInfo(image_info);
-	    		DXFree(copycolors);
-            	DXErrorReturn( ERROR_INTERNAL , "out of memory allocating Image for resize in _im_image.c");
-			} else {
+			if (!resize_image) {
+                    DXSetError(ERROR_INTERNAL, "ImageMagick resize failed");
+                    err = 0;
+                    goto append_cleanup;
+                } else {
 				DestroyImage(image);
 				image = resize_image;
 			}
@@ -368,20 +368,35 @@ static Error write_im(RWImageArgs *iargs) {
             DXErrorReturn( ERROR_INTERNAL , "out of memory allocating buffer _im_image.c");
         }
 	
-	existFile = fopen(image_info->filename, "ab");
-	newFrameFile = fopen(new_frame_info->filename, "rb");
-	
-	while( !feof(newFrameFile) ) {
-	    noir = fread(buf, 1, 4000, newFrameFile);
-	    if(fwrite(buf, 1, noir, existFile) != noir) {
-                DXErrorReturn( ERROR_INTERNAL, "error writing file." );
+        existFile = fopen(image_info->filename, "ab");
+        newFrameFile = fopen(new_frame_info->filename, "rb");
+        if (!existFile || !newFrameFile) {
+            DXSetError(ERROR_INTERNAL, "error opening image frame for append");
+            err = 0;
+            goto append_cleanup;
+        }
+        while ((noir = fread(buf, 1, 4000, newFrameFile)) != 0) {
+            if (fwrite(buf, 1, noir, existFile) != noir) {
+                DXSetError(ERROR_INTERNAL, "error writing image frame");
+                err = 0;
+                goto append_cleanup;
             }
-	}
-	
-	fclose(existFile);
-	fclose(newFrameFile);
+        }
+        if (ferror(newFrameFile)) {
+            DXSetError(ERROR_INTERNAL, "error reading image frame");
+            err = 0;
+        }
 
-	remove(new_frame_info->filename);
+append_cleanup:
+        if (existFile && fclose(existFile) != 0) {
+            DXSetError(ERROR_INTERNAL, "error closing image frame");
+            err = 0;
+        }
+        if (newFrameFile && fclose(newFrameFile) != 0) {
+            DXSetError(ERROR_INTERNAL, "error closing temporary frame");
+            err = 0;
+        }
+        remove(new_frame_info->filename);
 
         DEBUGMESSAGE("back from appending the image, what did I get?");
         
@@ -491,11 +506,11 @@ static Error write_im(RWImageArgs *iargs) {
 		 	int width = (int)(iargs->reduction/100.0 * nx);
 		 	int height = (int)(iargs->reduction/100.0 * ny);
 		 	resize_image = ResizeImage(image, width, height, LanczosFilter, 1.0, &_dxd_exception_info);
-			if (!image) {
-            	DestroyImageInfo(image_info);
-	    		DXFree(copycolors);
-            	DXErrorReturn( ERROR_INTERNAL , "out of memory allocating Image for resize in _im_image.c");
-			} else {
+			if (!resize_image) {
+                    DXSetError(ERROR_INTERNAL, "ImageMagick resize failed");
+                    err = 0;
+                    goto image_cleanup;
+                } else {
 				DestroyImage(image);
 				image = resize_image;
 			}
@@ -509,10 +524,11 @@ static Error write_im(RWImageArgs *iargs) {
         err = WriteImage(image_info,image);
         if(err == 0) {
              DXSetError(ERROR_INTERNAL, "reason = %s, description = %s",
-                        image->exception.reason,
-                        image->exception.description);
+                        image->exception.reason ? image->exception.reason : "",
+                        image->exception.description ? image->exception.description : "");
         }
 
+image_cleanup:
         DXFree(copycolors);
         DestroyImage(image);
         DestroyImageInfo(image_info);
@@ -520,7 +536,7 @@ static Error write_im(RWImageArgs *iargs) {
         DestroyConstitute();
 #endif
     }
-    return (OK);
+    return err ? OK : ERROR;
 #else /* ndef HAVE_LIBMAGICK */
 
     DXErrorReturn(ERROR_NOT_IMPLEMENTED,"ImageMagick not included in build");
