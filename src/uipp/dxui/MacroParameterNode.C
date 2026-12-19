@@ -677,7 +677,10 @@ boolean MacroParameterNode::removeIOArk(List *io, int index, Ark *a)
 	List *newTypesList = DXType::IntersectTypeLists(
 	    *typesList,
 	    *pind->getTypes());
-	// FIXME:  don't you have to delete the items in the list first?
+	ListIterator cleanup(*typesList);
+        DXType *obsolete;
+        while ((obsolete = (DXType*)cleanup.getNext()))
+            delete obsolete;
 	delete typesList;
 	typesList = newTypesList;
     }
@@ -838,9 +841,13 @@ boolean MacroParameterNode::typeMatchOutputToInput(
 
     List *newTypesList = DXType::IntersectTypeLists(*tin, *tout);
     boolean result = (newTypesList != NULL && newTypesList->getSize() != 0);
-    if (newTypesList != NULL) 
-	// FIXME: don't you have to delete the items in the list first?
-	delete newTypesList;
+    if (newTypesList != NULL) {
+        ListIterator cleanup(*newTypesList);
+        DXType *obsolete;
+        while ((obsolete = (DXType*)cleanup.getNext()))
+            delete obsolete;
+        delete newTypesList;
+    }
 
     return result;
 }
