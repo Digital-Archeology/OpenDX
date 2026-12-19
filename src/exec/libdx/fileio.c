@@ -9,6 +9,8 @@
 #include <dxconfig.h>
 
 #include <string.h>
+#include <limits.h>
+#include <sys/types.h>
 #include <dx/dx.h>
 
 #include "diskio.h"
@@ -336,6 +338,19 @@ Error _dxfsock_open(char *name, int fd)
 
 }
 
+/* Convert block offsets before multiplication and reject offsets that
+ * cannot be represented by the platform's seek interface. */
+static Error seek_dataset(int fd, long long position, char *name)
+{
+    off_t offset = (off_t)position;
+    if (position < 0 || (long long)offset != position ||
+        lseek(fd, offset, SEEK_SET) == (off_t)-1) {
+        DXSetError(ERROR_DATA_INVALID, "can't seek dataset '%s'", name);
+        return ERROR;
+    }
+    return OK;
+}
+
 Error _dxffile_add(char *name, uint nblocks)
 {
     int fd;
@@ -366,12 +381,14 @@ Error _dxffile_add(char *name, uint nblocks)
     }
 
     if (!issocket && nblocks > 0) {
-	lseek(fd, nblocks*ONEBLK - sizeof(int), 0);
-	if(write(fd, &fd, sizeof(int)) == -1) {
+	if (!seek_dataset(fd, (long long)nblocks * ONEBLK - sizeof(int), name))
+	    return ERROR;
+	if(write(fd, &fd, sizeof(int)) != sizeof(int)) {
             DXSetError(ERROR_INTERNAL, "can't write to dataset '%s'", name);
             return ERROR;
         }
-	lseek(fd, 0, 0);
+	if (!seek_dataset(fd, 0, name))
+	    return ERROR;
     }
 
     return OK;
@@ -381,7 +398,8 @@ Error _dxffile_add(char *name, uint nblocks)
 
 Error _dxffile_read(char *name, int offset, int count, char *addr, int bytes)
 {
-    int cnt, fd, rc, left;
+    int cnt, fd, rc;
+    long long left;
     int issocket = 0;
     int maxio;
     int oneblock;
@@ -433,23 +451,37 @@ Error _dxffile_read(char *name, int offset, int count, char *addr, int bytes)
     else
         oneblock = ONEBLK;
 
-    cnt = count*oneblock;
+    if (offset < 0 || count < 0 || bytes < 0 || bytes > oneblock ||
+        (bytes && count == 0)) {
+        DXSetError(ERROR_BAD_PARAMETER, "invalid dataset block range");
+        return ERROR;
+    }
+    left = (long long)count * oneblock;
     if (bytes != 0)
-	cnt += bytes - oneblock;
+        left += bytes - oneblock;
 
     if (!issocket) {
-	lseek(fd, offset*oneblock, 0);
-	maxio = cnt;
+	if (!seek_dataset(fd, (long long)offset * oneblock, name))
+	    return ERROR;
+	maxio = INT_MAX;
     }
     else {
 	if (fd_socketsize(fd, &maxio, NULL) != 1)
 	    return ERROR;
     }
 
-    left = cnt;
+    if (maxio <= 0 && left > 0) {
+        DXSetError(ERROR_DATA_INVALID, "invalid dataset buffer size");
+        return ERROR;
+    }
     while (left > 0) {
-	cnt = left > maxio ? maxio : left;
-	if ((rc = read(fd, addr, cnt)) <= 0) {
+	cnt = left > maxio ? maxio : (int)left;
+	rc = read(fd, addr, cnt);
+#if defined(HAVE_ERRNO_H)
+        if (rc < 0 && errno == EINTR)
+            continue;
+#endif
+        if (rc <= 0) {
 	    DXSetError(ERROR_DATA_INVALID, "can't read dataset '%s'", name);
 	    return ERROR;
 	}
@@ -463,7 +495,8 @@ Error _dxffile_read(char *name, int offset, int count, char *addr, int bytes)
 
 Error _dxffile_write(char *name, int offset, int count, char *addr, int bytes)
 {
-    int cnt, fd, rc, left;
+    int cnt, fd, rc;
+    long long left;
     int issocket = 0;
     int maxio;
     int oneblock;
@@ -530,23 +563,37 @@ Error _dxffile_write(char *name, int offset, int count, char *addr, int bytes)
     else 
         oneblock = ONEBLK;
 
-    cnt = count*oneblock;
+    if (offset < 0 || count < 0 || bytes < 0 || bytes > oneblock ||
+        (bytes && count == 0)) {
+        DXSetError(ERROR_BAD_PARAMETER, "invalid dataset block range");
+        return ERROR;
+    }
+    left = (long long)count * oneblock;
     if (bytes != 0)
-	cnt += bytes - oneblock;
+        left += bytes - oneblock;
 
     if (!issocket) {
-	lseek(fd, offset*oneblock, 0);
-	maxio = cnt;
+	if (!seek_dataset(fd, (long long)offset * oneblock, name))
+	    return ERROR;
+	maxio = INT_MAX;
     }
     else {
 	if (fd_socketsize(fd, NULL, &maxio) != 1)
 	    return ERROR;
     }
 
-    left = cnt;
+    if (maxio <= 0 && left > 0) {
+        DXSetError(ERROR_DATA_INVALID, "invalid dataset buffer size");
+        return ERROR;
+    }
     while (left > 0) {
-	cnt = left > maxio ? maxio : left;
-	if ((rc = write(fd, addr, cnt)) <= 0) {
+	cnt = left > maxio ? maxio : (int)left;
+	rc = write(fd, addr, cnt);
+#if defined(HAVE_ERRNO_H)
+        if (rc < 0 && errno == EINTR)
+            continue;
+#endif
+        if (rc <= 0) {
 	    DXSetError(ERROR_BAD_PARAMETER, "can't write dataset '%s'", name);
 	    return ERROR;
 	}
