@@ -219,8 +219,8 @@ Error _dxffile_open(char *name, int rw)
 {
 	int i, fd=-1;
 
-	if (!name) {
-		DXSetError(ERROR_BAD_PARAMETER, "no filename");
+	if (!name || strlen(name) >= sizeof(of[0].fname) || rw < 0 || rw > 2) {
+		DXSetError(ERROR_BAD_PARAMETER, "invalid dataset filename or open mode");
 		return ERROR;
 	}
 
@@ -251,6 +251,13 @@ Error _dxffile_open(char *name, int rw)
 	}
 #endif
 
+    for (i = 0; i < NSLOTS && of[i].fd != -1; ++i)
+        ;
+    if (i == NSLOTS) {
+        DXSetError(ERROR_DATA_INVALID, "too many datasets open");
+        return ERROR;
+    }
+
 	switch(rw) {
 	case 0:/* read only */
 		fd = open(name, O_RDONLY);
@@ -279,6 +286,7 @@ Error _dxffile_open(char *name, int rw)
 			break;
 
 	if (i == NSLOTS) {
+        close(fd);
 		DXSetError(ERROR_DATA_INVALID, "too many datasets open");
 		return ERROR;
 	}
@@ -296,8 +304,8 @@ Error _dxfsock_open(char *name, int fd)
     int i;
     socklen_t len = sizeof(int);
 
-    if (!name) {
-	DXSetError(ERROR_BAD_PARAMETER, "no socket name");
+    if (!name || strlen(name) >= sizeof(of[0].fname) || fd < 0) {
+	DXSetError(ERROR_BAD_PARAMETER, "invalid socket name or descriptor");
 	return ERROR;
     }
 
