@@ -154,7 +154,7 @@ ConnectTo(const char *host,
 
 static int verbose = 0;
 
-#define TIMEOUT 45	
+#define TIMEOUT 600 // ten minutes, since large dataset can take time
 
 static int _dxl_ReadPortNumber(int fd)
 {
