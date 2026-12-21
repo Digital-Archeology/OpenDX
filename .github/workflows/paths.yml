@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+name: Check repository paths and text encoding
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: paths-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  paths:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check repository paths and text encoding
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/check_paths.py
