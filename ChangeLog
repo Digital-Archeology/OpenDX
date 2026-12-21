@@ -1,4 +1,5 @@
-
+4.5.1
+=================
 Bundled companion packages
 - Include the OpenDX 4.4.0 sample networks, data, and programming examples in dxsamples-4.4.0/.
 - Include the dxhdf5 0.4.5 HDF5 extension, documentation, and examples in dxhdf5/.
@@ -6,8 +7,9 @@ Bundled companion packages
 - Eliminate the need to retrieve the companion source trees from separate repositories or archived downloads. The packages retain their separate build systems and versions.
 
 Usability improvements
-- Added bin directory to path in dx command, if DXROOT is not set
-- Increaased timeout from 45 seconds to 600 seconds, since large datasets take time
+- Add the installation bin directory to PATH when DXROOT is unset.
+- Increase the default DXLink timeout from 45 to 600 seconds to allow more time for large datasets.
+- Update the package and release version information to 4.5.1.
 
 4.5.0
 =================
