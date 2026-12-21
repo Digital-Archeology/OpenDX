@@ -1,0 +1,34 @@
+MODULE ImportHDF5Field
+CATEGORY Import and Export
+DESCRIPTION imports a field or a slab of a field from an HDF5 file
+LOADABLE "@prefix@/modules_@DXARCH@/@dlname@"
+INPUT filename; string;  (none); file name
+INPUT fieldname; string;  NULL; field name
+INPUT lowercorner; integer list;  NULL; coordinates the lower corner
+INPUT thickness; integer list;  NULL; thickness of the slab
+INPUT stride; integer list;  NULL; number of points to stride in each dimension
+INPUT vectorimport; flag; 0; import last dimension as a vector
+OPTIONS false ; true
+OUTPUT field; field;  imported field or a slab of a field
+
+MODULE ImportHDF5Species
+CATEGORY Import and Export
+DESCRIPTION imports from an HDF5 file particles that meet given conditions
+LOADABLE "@prefix@/modules_@DXARCH@/@dlname@"
+INPUT filename; string; (none); file name
+INPUT datasetname; string; NULL; dataset name
+INPUT x0min[visible:0]; scalar; NULL; minimal value of coordinate in 1st dimension
+INPUT x0max[visible:0]; scalar; NULL; maximal value of coordinate in 1st dimension
+INPUT x1min[visible:0]; scalar; NULL; minimal value of coordinate in 2st dimension
+INPUT x1max[visible:0]; scalar; NULL; maximal value of coordinate in 2st dimension
+INPUT x2min[visible:0]; scalar; NULL; minimal value of coordinate in 3st dimension
+INPUT x2max[visible:0]; scalar; NULL; maximal value of coordinate in 3st dimension
+INPUT u0min[visible:0]; scalar; NULL; minimal value of velocity in 1st dimension
+INPUT u0max[visible:0]; scalar; NULL; maximal value of velocity in 1st dimension
+INPUT u1min[visible:0]; scalar; NULL; minimal value of velocity in 2st dimension
+INPUT u1max[visible:0]; scalar; NULL; maximal value of velocity in 2st dimension
+INPUT u2min[visible:0]; scalar; NULL; minimal value of velocity in 3st dimension
+INPUT u2max[visible:0]; scalar; NULL; maximal value of velocity in 3st dimension
+INPUT stride[visible:0]; integer; NULL; stride by this number to get the next particle
+INPUT random[visible:0]; integer; NULL; the number of particles chosen at random
+OUTPUT field; field;  imported particles

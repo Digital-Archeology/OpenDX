@@ -1,0 +1,6 @@
+This is version 0.4.5 from https://web.archive.org/web/20111107091121/http://www-beams.colorado.edu/dxhdf5/
+December 13, 2004 - Now we make sure that we can link with OpenDX and HDF5
+October 2, 2003 - Using Libtool, now we support AIX
+April 1, 2003 - Added SGI support
+February 5, 2003 - Added Windows and MacOS X support
+August 29, 2002 - Initial Release 0.1.0

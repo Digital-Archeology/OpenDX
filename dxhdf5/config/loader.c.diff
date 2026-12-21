@@ -1,0 +1,87 @@
+*** loader.c	2003-09-03 12:30:10.000000000 -0700
+--- loader.c.new	2003-09-03 12:29:38.000000000 -0700
+***************
+*** 56,62 ****
+  
+  
+  #include <sys/stat.h> 
+! #if ibm6000 
+  #include <sys/mode.h> 
+  #endif
+  
+--- 56,62 ----
+  
+  
+  #include <sys/stat.h> 
+! #if 0 /* ibm6000 */ 
+  #include <sys/mode.h> 
+  #endif
+  
+***************
+*** 71,77 ****
+   */
+  
+  
+! #if ibm6000
+  
+  #include <sys/ldr.h>
+  typedef int (*Handle)();
+--- 71,77 ----
+   */
+  
+  
+! #if 0 /* ibm6000 */
+  
+  #include <sys/ldr.h>
+  typedef int (*Handle)();
+***************
+*** 88,94 ****
+  #endif /* hp700 */
+  
+  
+! #if defined(sun4) || defined(solaris) || defined(sgi) || defined(alphax) || defined(aviion) || defined(linux) || defined(cygwin) || defined(freebsd) || defined(macos)
+  
+  #include <dlfcn.h>
+  typedef void *Handle;
+--- 88,94 ----
+  #endif /* hp700 */
+  
+  
+! #if defined(sun4) || defined(solaris) || defined(sgi) || defined(alphax) || defined(aviion) || defined(linux) || defined(cygwin) || defined(freebsd) || defined(macos) || defined(ibm6000)
+   
+  #include <dlfcn.h>
+  typedef void *Handle;
+***************
+*** 187,193 ****
+  static Error findfile(char *inname, char **outname, char *envvar);
+  
+  
+! #if ibm6000
+  
+  #define __ROUTINES_DEF
+  
+--- 187,193 ----
+  static Error findfile(char *inname, char **outname, char *envvar);
+  
+  
+! #if 0 /* ibm6000 */
+  
+  #define __ROUTINES_DEF
+  
+***************
+*** 571,577 ****
+  #endif  /* hp700 */
+  
+  
+! #if defined(sun4) || defined(solaris) || defined(sgi) || defined(alphax) || defined(aviion) || defined(linux) || defined(cygwin) || defined(freebsd) || defined(macos)
+  
+  
+  #define __ROUTINES_DEF
+--- 571,577 ----
+  #endif  /* hp700 */
+  
+  
+! #if defined(sun4) || defined(solaris) || defined(sgi) || defined(alphax) || defined(aviion) || defined(linux) || defined(cygwin) || defined(freebsd) || defined(macos) || defined(ibm6000)
+  
+  
+  #define __ROUTINES_DEF

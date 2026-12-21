@@ -1,0 +1,678 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+<HEAD>
+   <TITLE>ImportHDF5Species</TITLE>
+</HEAD><BODY BGCOLOR="#FFFFFF">
+
+<BODY>
+
+         <H2>ImportHDF5Species</H2>
+         
+         <H2>Category</H2>
+         
+         <H3>Import and Export</H3>
+         
+         <H2>Function</H2>
+         
+         <H3>Imports selected particles from an HDF5 file.</H3>
+         
+         <H2>Syntax</H2>
+         
+         <P><FONT COLOR="#008000"><B>field = ImportHDF5Species(filename,
+	 datasetname, x0min, x0max, x1min, x1max, x2min, x2max, u0min,
+	 u0max, u1min, u1max, u2min, u2max, stride, random)</B></FONT>
+         
+         <H2>Inputs</H2>
+         
+         <P><TABLE BORDER=0 CELLSPACING=5 CELLPADDING=2 WIDTH=520>
+            <TR>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Name</B></FONT>
+               </TD>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Type</B></FONT>
+               </TD>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Defaults</B></FONT>
+               </TD>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Description</B></FONT>
+               </TD>
+       	    </TR>
+          <TD VALIGN=top>
+            <P>filename</P></TD>
+          <TD VALIGN=top>
+            <P>string</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>file name</P></TD>
+	</TR>
+        <TR>
+          <TD VALIGN=top>
+            <P>fieldname</P></TD>
+          <TD VALIGN=top>
+            <P>string</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>dataset name</P></TD></TR>
+        <TR>
+          <TD VALIGN=top>
+            <P>x0min</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>minimal value of the 1st coordinate</P></TD></TR>
+	<TR>
+          <TD VALIGN=top>
+            <P>x0max</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>maximal value of the 1st coordinate</P></TD></TR>
+        <TR>
+          <TD VALIGN=top>
+            <P>x1min</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>minimal value of the 2nd coordinate</P></TD></TR>
+	<TR>
+          <TD VALIGN=top>
+            <P>x1max</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>maximal value of the 2nd coordinate</P></TD></TR>
+        <TR>
+          <TD VALIGN=top>
+            <P>x2min</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>minimal value of the 3rd coordinate</P></TD></TR>
+	<TR>
+          <TD VALIGN=top>
+            <P>x2max</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>maximal value of the 3rd coordinate</P></TD></TR>
+        <TR>
+          <TD VALIGN=top>
+            <P>u0min</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>minimal value of the 1st data element</P></TD></TR>
+	<TR>
+          <TD VALIGN=top>
+            <P>u0max</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>maximal value of the 1st data element</P></TD></TR>
+        <TR>
+          <TD VALIGN=top>
+            <P>u1min</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>minimal value of the 2nd data element</P></TD></TR>
+	<TR>
+          <TD VALIGN=top>
+            <P>u1max</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>maximal value of the 2nd data element</P></TD></TR>
+        <TR>
+          <TD VALIGN=top>
+            <P>u2min</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>minimal value of the 3rd data element</P></TD></TR>
+	<TR>
+          <TD VALIGN=top>
+            <P>u2max</P></TD>
+          <TD VALIGN=top>
+            <P>scalar</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>maximal value of the 3rd data element</P></TD></TR>
+        <TR>
+          <TD VALIGN=top>
+            <P>stride</P></TD>
+          <TD VALIGN=top>
+            <P>integer</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>the step size between certainly selected particles</P></TD></TR>
+        <TR>
+          <TD VALIGN=top>
+            <P>random</P></TD>
+          <TD VALIGN=top>
+            <P>integer</P></TD>
+          <TD VALIGN=top>
+            <P>(none)</P></TD>
+          <TD VALIGN=top>
+            <P>the number of particles to select at random</P></TD></TR>
+	 </TABLE>
+         
+         <H2>Outputs</H2>
+         
+         <P><TABLE BORDER=0 CELLSPACING=5 CELLPADDING=2 WIDTH=520>
+        <TR>
+          <TD vAlign=top>
+            <P><FONT size=+1><B>Name</B></FONT> </P></TD>
+          <TD vAlign=top>
+            <P><FONT size=+1><B>Type</B></FONT> </P></TD>
+          <TD vAlign=top>
+            <P><FONT size=+1><B>Description</B></FONT> </P></TD></TR>
+        <TR>
+          <TD vAlign=top>
+            <P>field</P></TD>
+          <TD vAlign=top>
+            <P>field</P></TD>
+          <TD vAlign=top>
+            <P>field with selected particles</P></TD></TR>
+         </TABLE>
+
+         <P>&nbsp;
+         
+         <H2>Functional Details</H2>
+         
+      <P>The module imports from an HDF5 file particles which satisfy
+      the user's conditions stated in the section
+      <A href="#ParticleSelection">Particle Selection</A>.
+      The HDF5 file must be of a special format described in the
+      section
+      <A href="#FileStructure">File Structure</A>.
+
+      <P>You will encounter the terms "dataset", "dataspace", "scalar
+      dataspace", "attribute", and "root group" in the following text.
+      For their definitions please consult the documentation of the
+      HDF5 library.
+
+      <P>The module imports particles of only one dataset.  This means
+      that the module needs only one file name and one dataset name.
+
+      <P>A particle is described by its position (coordinates) and its
+      data (data elements).
+
+      <P>The number of dimensions of the created field is equal to the
+      number of coordinates of the dataset's particles.
+
+      <P>The module can import particles that have any number of
+      coordinates and any number of data elements -- those numbers are
+      limited only by the capabilities of the HDF5 library and OpenDX.
+
+      <P>The HDF5 data is subject to data conversion when it is loaded
+      into memory.  The data can be stored in memory in the
+      <CODE>float</CODE> or <CODE>double</CODE> types, because OpenDX
+      operates only on those two types.  If the size of the dataset's
+      data type is smaller than or equal to the size of a float, then
+      the data is converted to the "float" data type; otherwise the
+      data is stored in memory in the "double" data type.
+      
+      <P>The module was designed to let the user specify conditions on
+      up to three coordinates and up to three data elements.  If you
+      load particles that have more than three coordinates, then the
+      field is going to have that number of dimensions, but you are
+      going to be able to specify conditions for only the first three
+      coordinates.  Similarly, if the dataset's particles have more
+      data elements (floats or doubles) than three, then the
+      field's data is going to contain all elements (even though there
+      are more than three), but the conditions can be only given for
+      the first three elements.
+
+      <P>You can import particles whose data is a scalar or a vector.  Say
+      a particle's data is its mass.  In that case you will be able to
+      give conditions only for the <CODE>u0min</CODE> and
+      <CODE>u0max</CODE> inputs, and the field's data is going to be a
+      scalar.
+
+      <P> 
+      <DL>
+        <DT><B>filename</B> 
+
+        <DD>A required input which gives the name of the file that
+	contains a dataset with particle description.  If the name
+	contains an absolute path, the file will be loaded from there,
+	otherwise the module will search for the file in the working
+	directory and in the directories listed in the DXDATA
+	environment variable.
+
+        <DT>&nbsp;</DT>
+        
+        <DT><B>datasetname</B> 
+
+        <DD>An optional argument to specify the name of the dataset
+        for the given file.  Each set of particles is described by one
+        dataset, and there may be many datasets in a file describing
+        many fields.
+
+        <P>The argument may be left blank. In that case the default
+        dataset is chosen, which is the only dataset in the root group
+        of the file. Asking for a default dataset while there are
+        several datasets in the root group is considered an error.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>x0min</B> 
+
+        <DD>An optional argument to specify the minimum value of the
+        first particle's coordinate.  Particles having a lower value
+        of the first coordinate are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>x0max</B> 
+
+        <DD>An optional argument to specify the maximum value of the
+        first particle's coordinate.  Particles having a greater value
+        of the first coordinate are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>x1min</B> 
+
+        <DD>An optional argument to specify the minimum value of the
+        second particle's coordinate.  Particles having a lower value
+        of the second coordinate are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>x1max</B> 
+
+        <DD>An optional argument to specify the maximum value of the
+        second particle's coordinate.  Particles having a greater value
+        of the second coordinate are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>x2min</B> 
+
+        <DD>An optional argument to specify the minimum value of the
+        third particle's coordinate.  Particles having a lower value
+        of the third coordinate are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>x2max</B> 
+
+        <DD>An optional argument to specify the maximum value of the
+        third particle's coordinate.  Particles having a greater value
+        of the third coordinate are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>u0min</B> 
+
+        <DD>An optional argument to specify the minimum value of the
+        first data element.  Particles having a lower value
+        of the first data element are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>u0max</B> 
+
+        <DD>An optional argument to specify the maximum value of the
+        first data element.  Particles having a greater value
+        of the first data element are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>u1min</B> 
+
+        <DD>An optional argument to specify the minimum value of the
+        second data element.  Particles having a lower value
+        of the second data element are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>u1max</B> 
+
+        <DD>An optional argument to specify the maximum value of the
+        second data element.  Particles having a greater value
+        of the second data element are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>u2min</B> 
+
+        <DD>An optional argument to specify the minimum value of the
+        third data element.  Particles having a lower value
+        of the third data element are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+        <DT><B>u2max</B> 
+
+        <DD>An optional argument to specify the maximum value of the
+        third data element.  Particles having a greater value
+        of the third data element are discarded.
+
+        <P>There are no restrictions for this input -- any number can
+        be provided.  If the input is left blank, no condition is
+        given.
+
+        <DT>&nbsp;</DT>
+
+       </DD></DL>
+             <P>&nbsp;
+
+	 <A NAME="ParticleSelection"></A>         
+         <H2>Particle Selection</H2>
+
+	 <P>Particles from the file's dataset must meet the user's
+	 conditions to be selected and be present in the generated
+	 OpenDX field.  Each particle is examined separately.  There
+	 are three kinds of conditions: limits, stride and random.  A
+	 particle is selected when at least one of the conditions is
+	 satisfied.  If a condition is not given (the values for its
+	 inputs are NULL), then this condition does not apply.  When
+	 no conditions are given, then every particle is selected.
+
+	 <P>If at least one condition for minimal or maximal values
+	 of coordinates (<CODE>x0min</CODE>, <CODE>x0max</CODE>, ...,
+	 <CODE>x2max</CODE>) or data elements (<CODE>u0min</CODE>,
+	 <CODE>u0max</CODE>, ..., <CODE>u2max</CODE>) is given, then
+	 a particle is tested for limits.  If a particle satisfies all
+	 the given limits, then it is selected.
+
+	<P>If the value of the "stride" input is provided, a particle will 
+	be selected if:
+
+	<PRE>
+	n modulo stride = 0
+	</PRE>
+
+	where:
+	<OL>
+	 <LI> <CODE>n</CODE> is the number of this particle in the
+	      dataset (the first particle has the 0 number),
+	 <LI> <CODE>stride</CODE> is the value of the "stride" input.
+	</OL>
+
+	 <P>If the value of the "random" input is provided, a
+	 particle is likely to be selected with the probability
+	 <CODE>p</CODE>:
+	
+	<PRE>
+	p = random / N;
+	</PRE>
+
+	 where:
+	<OL>
+	 <LI> <CODE>random</CODE> is the value of the "random" input,
+	 <LI> <CODE>N</CODE> is the number of particles in the file's dataset.
+	</OL>
+
+
+	 <P>&nbsp;
+
+	 <A NAME="FileStructure"></A>         
+         <H2>File Structure</H2>
+
+         <P>Both position components and velocity components must be
+         of the same data type.  The data type must be of the class
+         H5T_FLOAT.
+
+ 	 <P>Data about a set of particles must be stored in one
+	 dataset.  There might be several datasets in a file, so there
+	 might be several particle sets stored there.  The module
+	 imports particles only from one dataset.
+
+	 <P>The file must satisfy the following conditions:
+	 <OL>
+	  <LI> there must exist at least one dataset in the file,
+	  <LI> the data class of the dataset's data type must be "H5T_FLOAT",
+	  <LI> the dataset should have the attribute named "numSpatialDims".
+	 </OL>
+
+	 <P>The class of the data type of the dataset must be
+	 "H5T_FLOAT" (data types that are of this class are, for
+	 example, "NATIVE_FLOAT" or "NATIVE_DOUBLE").  Depending on
+	 the data type of the dataset, the created OpenDX field is
+	 either of the types "float" or "double".  If the size in
+	 bytes of the dataset's data type is equal to or smaller than
+	 the size in bytes of "float", then the data type of the
+	 created OpenDX field is "float", otherwise the data type is
+	 "double".
+	 
+	 <P>The dataset must be an array of dimensions: 
+
+	 <PRE>(number of particles)x(a particle's length)</PRE> 
+
+	 <P>A particle's length is the number of elements (floats or
+	 doubles) that compose a particle.  For instance, there are
+	 particles that have two coordinates and three velocity
+	 components, and therefore the particle's length is 5.
+
+	 <P>In the description of each particle, the coordinates go
+	 first, and the data go second.  Therefore a particle in
+	 3-D with three velocity components is stored in the dataset
+	 as (where <CODE>x</CODE>'s are coordinates and <CODE>u</CODE>'s are
+	 velocities):
+
+	 <PRE>{x0, x1, x2, u1, u2, u3}</PRE>
+	 
+	 <P>The attribute "numSpatialDims" must be of the dataspace
+	 H5S_SCALAR and must be of the class H5T_INTEGER.  The value
+	 of the attribute tells the number of a particle coordinates.
+	 If the attribute is not present, then the default value for
+	 this attribute is 3.
+
+	 <P>There may be additionally dataset's attributes defined,
+	 but they are of no use for the module and therefore are
+	 ignored.
+
+	 <P>&nbsp;
+
+	 <A NAME="EXAMPLE"></A>
+         <H2>Example</H2>
+
+	 In this section presented and commented on are a few ways of
+         importing particles from an HDF5 file, along with figures
+         illustrating the results.
+
+	 <P>After the module is installed, this example is available
+	 as an OpenDX program in the file:
+	 <PRE>@prefix@/samples/moduleTryOut/ImportHDF5SpeciesUsage.net</PRE>
+	 
+	 <P>In the example the file ImportHDF5SpeciesUsage.h5 is used,
+	 which was generated by VORPAL
+	 (http://www-beams.colorado.edu/~vorpal).  The file contains
+	 a description of electrons.
+
+	 <P>The <CODE>h5dump</CODE> tool reports the following
+	 structure of the file:
+<PRE>
+> h5dump -H samples/ImportHDF5SpeciesUsage.h5 
+HDF5 "samples/ImportHDF5SpeciesUsage.h5" {
+GROUP "/" {
+   DATASET "ImportHDF5SpeciesUsage.h5" {
+      DATATYPE  H5T_IEEE_F32LE  
+      DATASPACE  SIMPLE { ( 5889, 5 ) / ( H5S_UNLIMITED, 5 ) } 
+      ATTRIBUTE "numSpatialDims" {
+         DATATYPE  H5T_STD_I32LE  
+         DATASPACE  SCALAR  
+      } 
+   } 
+} 
+} 
+</PRE>
+
+         <P>We can see that the file complies with the requirements
+	 stated in the section <A href="#FileStructure">File
+	 Structure</A>: there is a dataset defined with the data type
+	 of the "H5T_FLOAT" class, and the attribute "numSpatialDims"
+	 of the correct format is present.  
+
+ 	 <P>The easiest way to use the module is to supply the
+         file name only, and the module will import all the particles
+         (Fig. 1).
+
+	 <P>If there are too many particles in the dataset, it
+	 suffices to import every second or every third particle, thus
+	 reducing memory requirements.  For example, to import every
+	 third particle you have to set the value of the "stride" input
+	 to 3.  Figure 2 shows the results.
+
+	 <P>Figure 3 presents particles with <CODE>u0 >
+	 10<SUP>7</SUP></CODE>.  To achieve this result only the
+	 "u0min" input must be given the <CODE>10<SUP>7</SUP></CODE> value.
+
+	 <P>Figure 4 presents particles from Fig. 3 with roughly 750
+	 random particles additionally selected.  To achieve this
+	 result the "u0min" input must equal to <CODE>10<SUP>7</SUP></CODE> and
+	 the "random" input must equal to 750.
+
+	 <P><IMG SRC="ImportHDF5SpeciesUsage1.gif" WIDTH=450 HEIGHT=250
+	 ALT="Figure 1" BORDER=1><BR>Figure 1: All the particles.
+
+	 <P><IMG SRC="ImportHDF5SpeciesUsage2.gif" WIDTH=450 HEIGHT=250
+	 ALT="Figure 2" BORDER=1><BR>Figure 2: Every third particle chosen.
+
+	 <P><IMG SRC="ImportHDF5SpeciesUsage3.gif" WIDTH=450 HEIGHT=250
+	 ALT="Figure 3" BORDER=1><BR>Figure 3: Particles with
+	 <CODE>u0 > 10<SUP>7</SUP></CODE>.
+
+	 <P><IMG SRC="ImportHDF5SpeciesUsage4.gif" WIDTH=450
+	 HEIGHT=250 ALT="Figure 4" BORDER=1><BR>Figure 4: Particles
+	 with <CODE>u0 > 10<SUP>7</SUP></CODE> and roughly 750
+	 particles randomly selected.
+
+         <P>&nbsp;        
+
+         <H2>Debugging</H2> 
+
+	 The module issues warning and error messages if it is
+	 provided with incorrect arguments or files.  These messages
+	 should suffice to diagnose problems.  However, you might want
+	 to examine the input (an HDF5 file) and output (an OpenDX
+	 field) of the module.  Use the <CODE>h5dump</CODE> utility to
+	 examine the structure of an HDF5 file.  To get information on
+	 the field which the module produced, use the Print module of
+	 OpenDX.  Please consult the OpenDX documentation to learn
+	 about the Print module.
+
+	 <P>You might want to examine debug messages generated by the
+	 module.  The module is sensitive to the "d" flag which you
+	 can set with the Trace module of OpenDX.  Please consult the
+	 OpenDX documentation to learn about the Trace module.
+
+	 You need to use the Trace module is the script mode of
+	 OpenDX.  To start OpenDX in the script mode with the dxhdf5
+	 modules, execute:
+	 <PRE>
+	 dxhdf5 -script -cache off
+	 </PRE>
+
+	 Then type in this example:
+	 <PRE>
+	 dx> Trace("d", 1);
+	 dx> output = ImportHDF5Species("yourFile.h5");
+	 </PRE>
+         <P>&nbsp;	
+
+         <H2>See Also</H2>
+         
+         <P>Import, Slab, <A href="ImportHDF5Field.html">ImportHDF5Field</A>
+         <P>&nbsp;
+         
+         <H2>Example Visual Programs</H2>
+	 <P><FONT COLOR="#008000">ImportHDF5SpeciesUsage.net</FONT>
+
+	 <P>The example is located in:
+	 <pre>@prefix@/samples/moduleTryOut/</pre>
+
+	 <P>Please make sure that you run the program with the above
+	 directory as the working directory, for there is an HDF5 file
+	 used by the example.
+
+	 <A NAME="CONTACT"></A>
+         <H2>Contact Information</H2>
+
+	 Visit <A
+	 href="http://www-beams.colorado.edu/dxhdf5/index.html#contact">
+	 http://www-beams.colorado.edu/dxhdf5/index.html#contact</A>
+	 for contact information.
+
+<BR>
+<BR>
+<BR>
+<P><PRE>Last modified: $Date: 2004/12/13 10:06:05 $</PRE>
+</BODY>
+</HTML>

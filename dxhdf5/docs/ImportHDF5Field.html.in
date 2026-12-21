@@ -1,0 +1,576 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+<HEAD>
+   <TITLE>ImportHDF5Field</TITLE>
+</HEAD><BODY BGCOLOR="#FFFFFF">
+
+<BODY>
+
+         <H2>ImportHDF5Field</H2>
+	          
+	 <H2>Category</H2>
+		   
+         <H3>Import and Export</H3>
+	 
+         <H2>Function</H2>
+         
+         <H3>Imports a field or a slab of a field from an HDF5 file.</H3>
+         
+         <H2>Syntax</H2>
+         
+         <P><FONT COLOR="#008000"><B>field = ImportHDF5Field(filename,
+	 datasetname, lowercorner, thickness, stride, vectorimport)</B></FONT>
+         
+         <H2>Inputs</H2>
+         
+         <P><TABLE BORDER=0 CELLSPACING=5 CELLPADDING=2 WIDTH=520>
+            <TR>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Name</B></FONT>
+               </TD>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Type</B></FONT>
+               </TD>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Defaults</B></FONT>
+               </TD>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Description</B></FONT>
+               </TD>
+            </TR>
+            <TR>
+               <TD VALIGN=top>
+                  <P>filename</TD>
+               <TD VALIGN=top>
+                  <P>string</TD>
+               <TD VALIGN=top>
+                  <P>(none)</TD>
+               <TD VALIGN=top>
+                  <P>file name</TD>
+            </TR>
+	    <TR>
+               <TD VALIGN=top>
+                  <P>datasetname</TD>
+               <TD VALIGN=top>
+                  <P>string</TD>
+               <TD VALIGN=top>
+                  <P>(none)</TD>
+               <TD VALIGN=top>
+                  <P>field name</TD>
+	    </TR>
+            <TR>
+               <TD VALIGN=top>
+                  <P>lowercorner</TD>
+               <TD VALIGN=top>
+                  <P>integer list</TD>
+               <TD VALIGN=top>
+                  <P>(none)</TD>
+               <TD VALIGN=top>
+                  <P>coordinates in grid points of the lower corner</TD>
+            </TR>
+            <TR>
+               <TD VALIGN=top>
+                  <P>thickness</TD>
+               <TD VALIGN=top>
+                  <P>integer list</TD>
+               <TD VALIGN=top>
+                  <P>(none)</TD>
+               <TD VALIGN=top>
+                  <P>thickness of the slab in grid points</TD>
+            </TR>
+            <TR>
+               <TD VALIGN=top>
+                  <P>stride</TD>
+               <TD VALIGN=top>
+                  <P>integer list</TD>
+               <TD VALIGN=top>
+                  <P>(none)</TD>
+               <TD VALIGN=top>
+                  <P>number of grid points to move in each dimension to get to the next grid point to be imported</TD>
+            </TR>
+            <TR>
+               <TD VALIGN=top>
+                  <P>vectorimport</TD>
+               <TD VALIGN=top>
+                  <P>flag</TD>
+               <TD VALIGN=top>
+                  <P>false</TD>
+               <TD VALIGN=top>
+                  <P>import the last dimension of the
+		     dataset as a vector</TD>
+            </TR>
+    	    </TABLE>
+
+         <P>&nbsp;
+         
+         <H2>Outputs</H2>
+         
+         <P><TABLE BORDER=0 CELLSPACING=5 CELLPADDING=2 WIDTH=520>
+            <TR>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Name</B></FONT>
+               </TD>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Type</B></FONT>
+               </TD>
+               <TD VALIGN=top>
+                  <P><FONT SIZE="+1"><B>Description</B></FONT>
+               </TD>
+            </TR>
+            <TR>
+               <TD VALIGN=top>
+                  <P>field</TD>
+               <TD VALIGN=top>
+                  <P>field</TD>
+               <TD VALIGN=top>
+                  <P>imported field or a slab of a field</TD>
+            </TR>
+         </TABLE>
+
+         <P>&nbsp;
+         
+         <H2>Functional Details</H2>
+         
+         <P>The module imports a field or a slab of a field from an
+         HDF5 file.  The field (which can be either scalar or vector)
+	 must be described on a regular grid, and the file must have
+	 an appropriate structure described in the section <A
+	 href="#FileStructure">File Structure</A>.
+
+	 <P>You will encounter the terms "dataset", "attribute", and
+         "root group" in the following text.  For their definitions
+	 please consult the documentation of the HDF5 library.
+
+	 <P>In the case of a scalar field, the number of dimensions of
+	 the created OpenDX field is equal to the number of dimensions
+	 of the dataset, while in the case of a vector field this
+	 number is one less.  There is no limit on the number of
+	 dimensions imposed by the module.  The number is limited only
+	 by the capabilities of the HDF5 library and OpenDX.
+	 
+	 <P>&nbsp;
+         
+         <DL>
+            <DT><B>filename</B></DT>
+            
+	    <DD>A required argument to give the name of the file that
+            contains a field to be imported.  If the name contains an
+            absolute path, the file will be loaded from there,
+            otherwise the module will search for the file in the
+            working directory.  At the moment the DXDATA environment
+            variable is not used, and the directories listed there are
+   	    not searched for the given file.</DD>
+		                
+            <DT>&nbsp;</DT>
+            
+            <DT><B>datasetname</B></DT>
+            
+	    <DD>An optional argument to specify the name of the
+	    dataset for the given file.  Each field is described
+	    by one dataset, and there may be many datasets in a
+	    file describing many fields.
+
+	    <P>The argument may be left blank.  In that case the
+	    default dataset is chosen, which is the only dataset in
+	    the root group of the file.  Asking for a default dataset
+	    while there are several datasets in the root group is
+	    considered an error.</DD>
+
+            <DT>&nbsp;</DT>
+
+            <DT><B>lowercorner</B></DT>
+	    
+	    <DD>An optional argument to specify coordinates of the
+	    lower corner of the slab.  This argument should be a list
+	    of integers, which specify the coordinates in grid points
+	    of the first grid position to be read in.
+
+	    <P>There are a few restrictions imposed on this input.
+	    Firstly, the number of integers of the list must be equal to
+	    the number of dimensions of the dataset (for each
+	    dimension one integer is required).  Secondly, the
+	    positions are counted starting at 0, not at 1.  Lastly,
+	    the value for a dimension cannot be negative, and must be
+	    smaller than the size of this dimension.
+
+	    <P>For instance, to import a two-dimensional dataset at
+	    the very beginning, the value entered should be {0, 0},
+	    not {1, 1} (remember that the grid positions are
+	    numbered starting at 0).  This is only an example,
+	    because it would be enough to leave the input blank to get
+	    the same results.
+
+	    <P>If you leave the input blank, the default value is
+	    taken, which is {0, ..., 0} with the number of elements
+	    equal to the number of dimensions of the dataset.</DD>
+            
+            <DT>&nbsp;</DT>
+
+            <DT><B>thickness</B></DT> 
+
+	    <DD>An optional argument to supply the thickness of the
+	    slab in grid points in each dimension.  The argument
+	    should be a list of integers.
+
+	    <P>There are two restrictions on this input.  Firstly, the
+	    number of elements in the list must be equal to the number
+	    of dimensions of the dataset (for each dimension one
+	    integer is required).  Secondly, for each dimension the
+	    thickness of the dimension should be such that the
+	    following inequality holds: size >= ( thickness +
+	    lower corner coordinate).
+
+	    <P>For example, having a two-dimensional dataset of sizes
+	    {10, 5} and the lower corner at {4, 2}, the thickness
+	    values allowed are from {1, 1} to {6, 3}.
+
+	    <P>If the input is left blank, the default value is
+	    assumed which for each dimension equals (size - lower
+	    corner coordinate).  This means that from the given lower
+	    corner the slab will extend to the very end of the
+	    dataset.</DD>
+
+            <DT>&nbsp;</DT>
+
+            <DT><B>stride</B></DT>
+
+	    <DD>An optional input to supply the number of grid points
+	    to move in each dimension to get to the next grid
+	    point. The argument should be a list of integers.
+	   
+	    <P>Two conditions must be met by the input.  Firstly, the
+	    number of elements in the list must equal to the number of
+	    the dataset's dimensions.  Secondly, the values must be
+  	    positive.
+
+	    <P>For instance, having the stride {1, 2} for a
+	    two-dimensional dataset means that from the slab every
+	    grid point in the 1st dimension and every second grid
+	    point in the 2nd dimension will be imported.
+
+	    <P>If the input is left blank, then the default value is
+	    assumed, which is {1, ..., 1}.</DD>
+						
+	    <DT>&nbsp;</DT>
+
+            <DT><B>vectorimport</B></DT>
+
+	    <DD>If this input is set to "true", then the module
+	        imports as a vector the elements in the last dimension
+	        of the dataset.  If you want to get a vector field,
+	        then set this input to "true".  If you want to get a
+	        scalar field, then set this input to "false". The
+	        input defaults to "false".</DD>
+
+	</DL>
+
+         <P>&nbsp;
+
+	 <A NAME="FileStructure"></A>         
+         <H2>File Structure</H2>
+
+	 Data for a field are being stored in one dataset.  There
+	 might be several datasets in a file, so there might be
+	 several fields stored there.  The module imports only one
+	 field.
+
+	 <P>The file must satisfy the following conditions:
+
+	 <OL> 
+	  <LI> there must exist at least one dataset in the file,
+	  <LI> the data class of the dataset's data type must be "H5T_FLOAT" or "H5T_INTEGER",
+	  <LI> the dataset should have two attributes: "origin" and "delta".
+	 </OL>	 
+
+	 <P>The class of the data type of the dataset must be
+	 "H5T_FLOAT" (data types that are of this class are for
+	 example "NATIVE_FLOAT" or "NATIVE_DOUBLE") or "H5T_INTEGER"
+	 (a data type of this class if for example "NATIVE_INT").
+	 Depending on the data type of the dataset, the created OpenDX
+	 field is of the "integer", "float" or "double" type.  If the
+	 class is "H5T_INTEGER", then the OpenDX type is "integer".
+	 As for the "H5T_FLOAT" class, if the size in bytes of the
+	 dataset's data type is equal to or smaller than the size in
+	 bytes of "float", then the data type of the created OpenDX
+	 field is "float", otherwise the data type is "double".
+	 
+	 <P>The data of the dataset are not enough to create a field.
+	 There is still information needed about the origin and delta
+	 (grid size) in each dimension.  This information must be
+	 provided in the dataset's attributes named "origin" and
+	 "delta".
+
+	 <P>The two attributes share the same format.  Each attribute
+	 must be a dataset which additionally must be a vector.  The
+	 vector's data type must be of the class "H5T_FLOAT" with the
+	 number of elements at most equal to the number of dimensions
+	 of the field.  The number of elements can be smaller than the
+	 number of dimensions of the field though -- in that case the
+	 unspecified values for the remaining dimensions are set to
+	 zero.
+
+	 <P>The "origin" attribute provides Cartesian coordinates of
+	 the first grid point (the grid point with coordinates {0,
+	 ..., 0} in grid positions).  The first element tells the
+	 coordinate in the first dimension, the second element of the
+	 attribute in the second dimension, etc.  The attribute
+	 defaults to {0, ..., 0} if it is missing.
+
+	 <P>Each entry in the "delta" attribute supplies information
+	 about the distance in Cartesian coordinates between grid
+	 positions in a specific dimension.  The first element tells
+	 the difference in the first dimension, the second element of
+	 the attribute in the second dimension, etc. The attribute
+	 defaults to {1, ..., 1} if it is missing.
+
+	 <P>It is important to note that OpenDX accepts data about
+	 origin and delta only in the "float" format, and therefore the
+	 values provided by the attributes "origin" and "delta" are
+	 always converted to this format.
+
+         <P>&nbsp;
+
+	 <A NAME="EXAMPLE"></A>
+         <H2>Scalar Field Examples</H2>
+
+	 In this section presented and commented on are a few ways of
+         importing a scalar field from an HDF5 file, along with
+         illustrations presenting the results.
+
+	 <P>After the module is installed, this example is available
+	 as an OpenDX program in the file:
+	 <pre>@prefix@/samples/moduleTryOut/ImportHDF5FieldUsage.net</pre>
+	 
+	 <P>In the example the file ImportHDF5FieldUsage.h5 is used
+	 which was generated by VORPAL
+	 (http://www-beams.colorado.edu/~vorpal).  The file contains
+	 the description of an electric field with two wave packets.
+
+	 <P>The <CODE>h5dump</CODE> tool reports the following
+	 structure of the file:<br>
+
+<PRE>
+> h5dump -H ImportHDF5FieldUsage.h5
+HDF5 "ImportHDF5FieldUsage.h5" {
+GROUP "/" {
+   DATASET "YeeElecFieldData" {
+      DATATYPE  H5T_IEEE_F32LE
+      DATASPACE  SIMPLE { ( 200, 100, 3 ) / ( 200, 100, 3 ) }
+      ATTRIBUTE "time" {
+         DATATYPE  H5T_IEEE_F32LE  
+         DATASPACE  SCALAR  
+      } 
+      ATTRIBUTE "origin" {
+         DATATYPE  H5T_IEEE_F32LE  
+         DATASPACE  SIMPLE { ( 2 ) / ( 2 ) } 
+      } 
+      ATTRIBUTE "delta" {
+         DATATYPE  H5T_IEEE_F32LE  
+         DATASPACE  SIMPLE { ( 2 ) / ( 2 ) } 
+      } 
+      ATTRIBUTE "min_ext" {
+         DATATYPE  H5T_IEEE_F32LE  
+         DATASPACE  SIMPLE { ( 2 ) / ( 2 ) } 
+      } 
+      ATTRIBUTE "max_ext" {
+         DATATYPE  H5T_IEEE_F32LE  
+         DATASPACE  SIMPLE { ( 2 ) / ( 2 ) } 
+      } 
+   } 
+} 
+} 
+</PRE>
+
+         <P>We can see that the file complies with the requirements
+	 stated in the section <A href="#FileStructure">File
+	 Structure</A>: there is a dataset defined with the data type
+	 of the "H5T_FLOAT" class, and two attributes ("origin" and
+	 "delta") of the correct format are present.  There are
+	 additionally other dataset's attributes defined, but they are
+	 of no use for the module and therefore are ignored.
+
+	 <P>The file contains a dataset of dimensions 200x100x3 which
+	 describes a two-dimensional field of dimensions 200x100 grid
+	 points.  The third dimension of the dataset contains three
+	 components of an electric field.
+
+ 	 <P>To import a scalar field, the value of the "vectorimport"
+         input must be set to "false".  In every case of the four
+         examples below, the input "vectorimport" was set to "false".
+
+	 <P>The easiest way to use the module is only to supply the
+         file name, and the module will import the whole field
+         (Fig. 1).
+
+	 <P>If the field's resolution is very fine, it suffices to
+	 import every second or every third point of the field,
+	 thus reducing memory requirements.  For example, importing
+	 every third point of the field using stride = {3, 3, 1}
+	 (Fig. 2) requires nine times less memory than importing the
+         whole field (Fig. 1).
+
+	 <P>Often it is necessary to import only a slab of a field.
+	 Notice that in Fig. 1 most of the field is "empty".  It is
+         useful then to import only a portion as is shown in Fig. 3
+	 and Fig. 4.
+
+	 <P><IMG SRC="ImportHDF5FieldUsage1.jpg" WIDTH=450 HEIGHT=350
+	 ALT="Figure 1" BORDER=1><BR>Figure 1: Complete field.
+
+	 <P><IMG SRC="ImportHDF5FieldUsage2.jpg" WIDTH=450 HEIGHT=350
+	 ALT="Figure 2" BORDER=1><BR>Figure 2: Complete field with
+	 only every third position in every dimension taken.
+
+	 <P><IMG SRC="ImportHDF5FieldUsage3.jpg" WIDTH=450 HEIGHT=350
+	 ALT="Figure 3" BORDER=1><BR>Figure 3: A slab of the field
+	 with lowercorner = {50, 35, 0} and thickness = {100, 30, 3}.
+
+	 <P><IMG SRC="ImportHDF5FieldUsage4.jpg" WIDTH=450 HEIGHT=350
+	 ALT="Figure 4" BORDER=1><BR>Figure 4: A slab of the field
+	 with lowercorner = {50, 35, 0}, thickness = {100,15,3},
+	 stride = {3, 3, 1}.
+
+         <P>&nbsp;         
+
+
+         <H2>Vector Field Examples</H2>
+
+	 In this section presented and commented on are a few ways of
+         importing a vector field from an HDF5 file, along with
+         illustrations presenting the results.
+
+	 <P>After the module is installed, this example is available
+	 as an OpenDX program in the file:
+	 <pre>@prefix@/samples/moduleTryOut/ImportHDF5FieldUsage2.net</pre>
+	 
+	 <P>In the example the file ImportHDF5FieldUsage2.h5 is used
+	 which contains data generated only for the purpose of this
+	 section.
+
+	 <P>The <CODE>h5dump</CODE> tool reports the following
+	 structure of the file:<br>
+
+<PRE>
+>h5dump -H ImportHDF5FieldUsage2.h5 
+HDF5 "ImportHDF5FieldUsage2.h5" {
+GROUP "/" {
+   DATASET "int" {
+      DATATYPE  H5T_STD_I32LE  
+      DATASPACE  SIMPLE { ( 50, 50, 3 ) / ( 50, 50, 3 ) } 
+   } 
+} 
+}
+</PRE>
+
+         <P>We can see that the file complies with the requirements
+	 stated in the section <A href="#FileStructure">File
+	 Structure</A>: there is a dataset defined with the data type
+	 of the "H5T_INTEGER" class.  The attributes "origin" and
+	 "delta" are not present and they default to {0, 0, 0} and {1,
+	 1, 1}, respectively.
+
+	 <P>The file contains a dataset of dimensions 50x50x3 which
+	 describes a two-dimensional vector field of dimensions 50x50
+	 grid points with three-dimensional vectors.  The elements
+	 along the third dimension of the dataset are components of
+	 the vectors.
+
+ 	 <P>To import a vector field, the value of the "vectorimport"
+         input must be set to "true".  In every case of the three
+         examples below, the input "vectorimport" was set to "true".
+
+	 <P>The easiest way to use the module is to supply the file
+         name only, and the module will import the whole field
+         (Fig. 5).
+
+	 <P>The same as in the case of scalar fields, you can choose
+         to import a slab of a field, and if needed, at lower
+         resolution. For example, a slab with every second point of
+         the field taken in both dimensions can be imported with
+         lowercorner = {0, 25, 0}, thickness = {25, 25, 3} and stride
+         = {2, 2, 1} (Fig. 6).
+
+	 <P>One can take a slab of vector components.  For example,
+	 one can create a field of two-dimensional vectors from the
+	 field of three-dimensional vectors by discarding the third
+	 component of the vector with thickness = {50, 50, 2}
+	 (Fig. 7).
+
+	 <P><IMG SRC="ImportHDF5FieldUsage5.jpg" WIDTH=450 HEIGHT=350
+	 ALT="Figure 5" BORDER=1><BR>Figure 5: Complete field.
+
+	 <P><IMG SRC="ImportHDF5FieldUsage6.jpg" WIDTH=450 HEIGHT=350
+	 ALT="Figure 6" BORDER=1><BR>Figure 6: A slab of the field,
+	 lowercorner = {0, 25, 0}, thickness = {25, 25, 3} and stride
+	 = {2, 2, 1}.
+
+	 <P><IMG SRC="ImportHDF5FieldUsage7.jpg" WIDTH=450 HEIGHT=350
+	 ALT="Figure 7" BORDER=1><BR>Figure 7: A field of
+	 two-dimensional vectors, thickness = {50, 50, 2}.
+
+         <P>&nbsp;         
+
+
+         <H2>Debugging</H2> 
+
+	 The module issues warning and error messages if it is
+	 provided with incorrect arguments or files.  These messages
+	 should suffice to diagnose problems.  However, you might want
+	 to examine the input (an HDF5 file) and output (an OpenDX
+	 field) of the module.  Use the <CODE>h5dump</CODE> utility to
+	 examine the structure of an HDF5 file.  To get information on
+	 the field which the module produced, use the Print module of
+	 OpenDX.  Please consult the OpenDX documentation to learn
+	 about the Print module.
+
+	 <P>You might want to examine debug messages generated by the
+	 module.  The module is sensitive to the "d" flag which you
+	 can set with the Trace module of OpenDX.  Please consult the
+	 OpenDX documentation to learn about the Trace module.
+
+	 You need to use the Trace module is the script mode of
+	 OpenDX.  To start OpenDX in the script mode with the dxhdf5
+	 modules, execute:
+	 <PRE>
+	 dxhdf5 -script -cache off
+	 </PRE>
+
+	 Then type in this example:
+	 <PRE>
+	 dx> Trace("d", 1);
+	 dx> output = ImportHDF5Field("yourFile.h5");
+	 </PRE>
+         <P>&nbsp;	
+
+         <H2>See Also</H2>
+         
+         <P>Import, Slab, <A
+	 href="ImportHDF5Species.html">ImportHDF5Species</A>
+
+         <P>&nbsp;
+         
+         <H2>Example Visual Programs</H2>
+         
+         <P><FONT COLOR="#008000">ImportHDF5FieldUsage.net</FONT>
+
+	 <P>The example is located in:
+	 <pre>@prefix@/samples/moduleTryOut/</pre>
+
+	 <P>Please make sure that you run the program with the above
+	 directory as the working directory, for there is an HDF5 file
+	 used by the example.
+
+	 <A NAME="CONTACT"></A>
+         <H2>Contact Information</H2>
+	 
+	 Visit <A
+	 href="http://www-beams.colorado.edu/dxhdf5/index.html#contact">
+	 http://www-beams.colorado.edu/dxhdf5/index.html#contact</A>
+	 for contact information.
+
+<BR>
+<BR>
+<BR>
+<P><PRE>Last modified: $Date: 2004/11/19 08:06:26 $</PRE>
+</BODY>
+</HTML>
