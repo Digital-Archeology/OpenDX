@@ -1,3 +1,14 @@
+
+Bundled companion packages
+- Include the OpenDX 4.4.0 sample networks, data, and programming examples in dxsamples-4.4.0/.
+- Include the dxhdf5 0.4.5 HDF5 extension, documentation, and examples in dxhdf5/.
+- Document how to build and install both optional companion packages from the same Git checkout, after installing core OpenDX.
+- Eliminate the need to retrieve the companion source trees from separate repositories or archived downloads. The packages retain their separate build systems and versions.
+
+Usability improvements
+- Added bin directory to path in dx command, if DXROOT is not set
+- Increaased timeout from 45 seconds to 600 seconds, since large datasets take time
+
 4.5.0
 =================
 OpenDX 4.5.0 is primarily a modernization, compatibility, reliability, and correctness release, bringing the legacy codebase into better alignment with modern compilers, operating systems, and development practices.

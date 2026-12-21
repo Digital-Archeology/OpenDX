@@ -1,2 +1,142 @@
-For notes on compiling OpenDX and companion libraries, please
-see: <http://www.opendx.org/compiling.html>.
+Building OpenDX and the bundled companion packages
+==================================================
+
+The Git repository contains core OpenDX (4.5.0), the OpenDX samples
+(dxsamples-4.4.0/), and the HDF5 extension (dxhdf5/, version 0.4.5).
+No separate checkout or archived source download is needed for either
+companion package.
+
+The packages have separate Autotools build systems. Install core OpenDX
+first, then build and install either or both optional companion packages.
+The top-level make and make install do not build or install them.
+A core-only build does not require dxhdf5 or its HDF5 dependency.
+
+Prerequisites
+-------------
+
+* A C and C++ compiler, GNU make, Autoconf, Automake, and Libtool.
+* The development headers and libraries required for core OpenDX
+  (including Motif, X11, and OpenGL/Mesa; see README).
+* For dxhdf5: HDF5 development headers and libraries, including the C++
+  interface (H5Cpp.h, libhdf5_cpp, and libhdf5). The HDF5 installation
+  must be compatible with the compilers used for OpenDX and dxhdf5.
+* Permission to write to the chosen installation prefix.
+
+Example: Linux/HPC installation from Git
+----------------------------------------
+
+The following Bash commands use a site-specific installation prefix and
+environment module. Adjust PREFIX, the module commands, and HDF5_ROOT
+for your system before running them. On a system without environment
+modules, omit the module commands and make the dependencies available
+through your compiler and library search paths as appropriate.
+
+Start in a directory where you want a fresh checkout. Stop if any
+step fails.
+
+    git clone https://github.com/GlazerMann/OpenDX.git
+    cd OpenDX
+
+    export PREFIX=/share/apps/dx/4.5.0
+
+    module purge
+    module load netcdf/4.8.1-2
+
+    # Use a consistent compiler toolchain.
+    export CC=gcc CXX=g++
+
+    # Core OpenDX
+    autoreconf -fi
+    ./configure --prefix="$PREFIX"
+    make
+    make install
+
+    # The installation's launcher and OpenDX root directory.
+    export PATH="$PREFIX/bin:$PATH"
+    export DXROOT="$PREFIX/dx"
+
+The prefix is the parent of the installed dx/ directory. Use that parent
+as --prefix for all three packages. The OpenDX root (DXROOT) is the
+dx/ subdirectory that contains the installed include/ directory.
+
+Optional: OpenDX samples
+------------------------
+
+From the root of the same checkout:
+
+    (
+        set -e
+        cd dxsamples-4.4.0
+        autoreconf -fi
+        ./configure --prefix="$PREFIX"
+        make
+        make install
+    )
+
+The main sample networks and data are installed under "$DXROOT/samples".
+The samples' version remains 4.4.0. JavaDX samples may additionally
+require Java development tools and an OpenDX build with JavaDX support;
+use --without-javadx when configuring the samples if JavaDX is not needed.
+
+Optional: dxhdf5
+----------------
+
+Set HDF5_ROOT to the location of HDF5 itself. The NetCDF module and path
+below are examples for a site whose NetCDF installation also provides
+HDF5 with its C++ interface. A NetCDF installation alone is not
+sufficient if it does not have those HDF5 headers and libraries.
+
+    export HDF5_ROOT=/share/apps/netcdf/4.8.1-2
+
+    (
+        set -e
+        cd dxhdf5
+        autoreconf -fi
+        CC=gcc CXX=g++ \
+            CFLAGS="-O2 -std=gnu11 -fcommon -fpic" \
+            CXXFLAGS="-O2 -std=gnu++14 -fpic" \
+            ./configure --prefix="$PREFIX" \
+                --with-dxroot="$DXROOT" \
+                --with-hdf5-dir="$HDF5_ROOT"
+        make
+        make install
+    )
+
+The compiler flags shown are a GNU/Linux compatibility example for the
+legacy dxhdf5 source; adjust them for your toolchain. If the HDF5 headers
+and libraries are not in HDF5_ROOT/include and HDF5_ROOT/lib, specify
+their actual directories using --with-hdf5-incdir and
+--with-hdf5-libdir. For other configure options and platform notes,
+see dxhdf5/README.
+
+For a new shell, restore the appropriate module/library environment
+and add "$PREFIX/bin" to PATH. To start OpenDX with the dxhdf5 modules,
+run dxhdf5. To load all installed module definitions, use:
+
+    dx -mdf "$PREFIX/modules_$(dx -whicharch)/all.mdf"
+
+The dxhdf5 examples are installed under "$PREFIX/samples/moduleTryOut",
+and its user documentation is under "$PREFIX/html/modules".
+
+Basic installation checks
+-------------------------
+
+Check that dx reports the expected installation and that the files
+for any selected companion packages exist:
+
+    dx -whereami
+
+    # If the sample package was installed:
+    test -f "$DXROOT/samples/programs/AutoColor.net"
+
+    # If dxhdf5 was installed:
+    test -x "$PREFIX/bin/dxhdf5"
+    test -f "$PREFIX/modules_$(dx -whicharch)/dxhdf5.mdf"
+    test -f "$PREFIX/samples/moduleTryOut/ImportHDF5FieldUsage.net"
+
+Use OpenDX to open and run a sample network and, if dxhdf5 was
+installed, start dxhdf5 and load one of its example networks. These
+checks are manual; the companion packages are not part of the
+top-level build or automated installation procedure.
+
+For additional core build options, run ./configure --help.

@@ -16,23 +16,40 @@ to build shared libraries, add the --enable-shared option when
 configuring. You may also wish to disable the static libraries using
 --disable-static.
 
+Bundled companion packages:
+
+    The Git repository also includes the OpenDX 4.4.0 sample package
+    (dxsamples-4.4.0/) and the dxhdf5 0.4.5 HDF5 extension (dxhdf5/).
+    A single checkout provides all of the source files; no additional
+    samples repository or archived dxhdf5 tarball is needed.
+
+    Both packages are optional and have their own build systems. The
+    top-level build does not build or install them automatically.
+    Install core OpenDX first, then build the desired companion packages
+    using the same --prefix. The dxhdf5 package additionally requires
+    HDF5 with its C and C++ development libraries.
+
+    See INSTALL for the complete build and installation procedure.
+
 Build Instructions:
   
-    OpenDX uses the AutoTools (AutoConf, AutoMake, Libtool) setup to 
-    assist in building. A quick set of steps to build are:
+    OpenDX uses the Autotools (Autoconf, Automake, Libtool) to build.
+    From a Git checkout, a quick set of steps to build core OpenDX is:
 
-    configure
-	make
-	make install (as root)
+        autoreconf -fi
+        ./configure
+        make
+        make install
 
-    By default, the installation will be in /usr/local/dx; this can be
-changed using the --prefix= argument to configure:
+    By default, the installation will be in /usr/local/dx. To choose a
+    different installation prefix, pass --prefix to configure:
 
-	configure --prefix=/usr/lpp
-	make
-	make install (as root)
+        ./configure --prefix=/usr/lpp
+        make
+        make install
 
-will install place the installation in /usr/lpp/dx
+    This places the OpenDX installation in /usr/lpp/dx. The installation
+    step requires permission to write to the selected prefix.
 
     More arguments to configure can be set. For a list of the setable
     arguments, type configure --help. For more help building with 
