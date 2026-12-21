@@ -11,11 +11,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   sanitizers:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        cc: [gcc, clang]
         include:
           - cc: gcc
             cxx: g++
@@ -40,10 +42,10 @@ jobs:
           tests=(tests/audit/test_todo_*.py)
           if (( ${#tests[@]} == 0 )); then
             echo "No TODO regression probes in this branch yet."
-            exit 0
+            exit 1
           fi
           for test in "${tests[@]}"; do
             echo "::group::$test"
-            timeout 120 python3 "$test"
+            timeout -k 10s 120s python3 "$test"
             echo "::endgroup::"
           done

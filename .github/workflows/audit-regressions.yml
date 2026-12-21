@@ -30,13 +30,13 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          tests=(tests/audit/test_*.py)
+          tests=(tests/audit/test_[0-9]*.py)
           if (( ${#tests[@]} == 0 )); then
             echo 'No audit regression tests are present; merge the audit fixes first.'
             exit 1
           fi
           for test in "${tests[@]}"; do
             echo "::group::$test"
-            python3 "$test"
+            timeout -k 10s 120s python3 "$test"
             echo "::endgroup::"
           done
