@@ -288,6 +288,7 @@ fi
 if [ -z "$DXROOT" ]; then
   prefix=@prefix@
   DXROOT=$prefix/dx
+  PATH=$prefix/bin:${PATH}
 fi
 export DXROOT
 
