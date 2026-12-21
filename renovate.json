@@ -1,0 +1,20 @@
+{
+  "enabledManagers": [
+    "custom.regex"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^.github/workflows/(distros|emulated)\\.yml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>debian|rockylinux|fedora):(?<currentValue>[a-zA-Z0-9.]+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
+  "prConcurrentLimit": 2,
+  "automerge": false
+}
