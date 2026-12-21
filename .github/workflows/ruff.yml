@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+name: Lint Python tests and scripts
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ruff-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ruff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint Python tests and scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/ruff-env
+          /tmp/ruff-env/bin/pip install ruff==0.11.12
+          /tmp/ruff-env/bin/ruff check --select E9,F63,F7,F82 scripts tests
