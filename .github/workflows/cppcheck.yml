@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+name: Check C++ style conventions
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 13 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: cppcheck-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cppcheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check C++ style conventions
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y cppcheck
+          cppcheck --enable=style --template='{id} {file}:{line} {message}' src/uipp 2>&1 | awk '/^(useInitializationList|passedByValue|noExplicitConstructor) /'
